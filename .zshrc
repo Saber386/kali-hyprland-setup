@@ -282,7 +282,7 @@ export PATH="$HOME/.cargo/bin:$PATH"
 command -v zoxide >/dev/null && eval "$(zoxide init zsh)"
 [ -f /usr/share/doc/fzf/examples/key-bindings.zsh ] && source /usr/share/doc/fzf/examples/key-bindings.zsh
 command -v eza >/dev/null && alias ls='eza --icons=auto' ll='eza -lah --git --icons=auto'
-command -v bat >/dev/null && alias cat='bat -pp'
+command -v batcat >/dev/null && alias cat='batcat -pp' bat='batcat'
 alias fd='fdfind' 2>/dev/null
 alias myip='curl -s ifconfig.me; echo'
 alias ports='ss -tulnp'

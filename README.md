@@ -9,7 +9,7 @@ Kali Linux · Hyprland 0.57 (Lua config) · Waybar · rofi · kitty · zsh — s
 | `.config/theme-switcher/` | Palette switcher (`Super+T`) |
 | `.config/rofi`, `.config/kitty` | Launcher and terminal |
 | `.local/bin/` | Helpers: `engage` (pentest workspace + tmux), `waybar-watchdog`, wallpaper/screenshot tools |
-| `system-setup.sh` | Optional sudo script: zram, tlp, ufw, auditd, KVM, security tooling |
+| `system-setup.sh`, `system-setup-part2.sh` | Optional sudo scripts: zram, tlp, ufw, auditd (part 1); per-package tools + KVM (part 2, `light` mode skips ghidra/KVM) |
 
 ```sh
 git clone <this repo> ~/dotfiles && cd ~/dotfiles && ./install.sh
