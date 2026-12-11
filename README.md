@@ -1,4 +1,4 @@
-# dotfiles
+# Kali Hyprland setup
 
 Kali Linux · Hyprland 0.57 (Lua config) · Waybar · rofi · kitty · zsh — set up for a cybersecurity workflow.
 
