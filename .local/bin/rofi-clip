@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Clipboard picker: the 10 most recent items. Select one -> it becomes the clipboard; then Ctrl+V anywhere.
+pkill -x rofi && exit 0
+lines=$(cliphist list | head -10)
+[ -n "$lines" ] || { notify-send "Clipboard" "History is empty"; exit 0; }
+idx=$(printf '%s\n' "$lines" | cut -f2- \
+  | sed -E 's/\[\[ binary data ([0-9.]+ [A-Za-z]+) [a-z]+ ([0-9x]+) \]\]/󰋩  image \2 · \1/' \
+  | rofi -dmenu -i -format i -p "󰅍" -theme ~/.config/rofi/list.rasi \
+    -theme-str 'entry{placeholder:"Clipboard · last 10";} element-icon{enabled:false;} listview{lines:10;}') || exit 0
+[ -n "$idx" ] || exit 0
+printf '%s\n' "$lines" | sed -n "$((idx + 1))p" | cliphist decode | wl-copy

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Restarts waybar if it crashes. Coexists with theme-switcher (which pkill+restarts it).
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/waybar-watchdog.lock"
+flock -n 9 || exit 0
+while true; do
+    if ! pgrep -x waybar >/dev/null; then
+        sleep 2                              # give theme-switcher time to relaunch
+        pgrep -x waybar >/dev/null || nohup waybar >/dev/null 2>&1 &
+    fi
+    sleep 3
+done

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Emoji picker: builds a name list once from Python's unicodedata (no extra package), copies the pick.
+L="$HOME/.cache/rofi/emoji.txt"
+if [ ! -s "$L" ]; then
+python3 -I - > "$L" <<'PY'
+import unicodedata as u
+rng=[(0x1F300,0x1F64F),(0x1F680,0x1F6FF),(0x1F900,0x1F9FF),(0x1FA70,0x1FAFF),(0x2600,0x26FF),(0x2700,0x27BF),(0x1F100,0x1F1FF)]
+for a,b in rng:
+    for c in range(a,b+1):
+        try: n=u.name(chr(c)).lower()
+        except ValueError: continue
+        print(f"{chr(c)}  {n}")
+PY
+fi
+sel=$(rofi -dmenu -i -p "󰞅" -theme ~/.config/rofi/list.rasi -theme-str 'entry{placeholder:"Search emoji…";} element-icon{enabled:false;}' < "$L") || exit 0
+printf '%s' "${sel%%  *}" | wl-copy
+notify-send -t 1500 "Copied" "${sel%%  *}" 2>/dev/null

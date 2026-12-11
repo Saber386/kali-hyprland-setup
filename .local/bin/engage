@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Usage: engage <name> [target]   -> creates ~/engagements/<name>/ and opens a tmux session
+set -e
+name="${1:?usage: engage <name> [target]}"; target="${2:-}"
+d="$HOME/engagements/$name"
+mkdir -p "$d"/{recon,scans,exploit,loot,notes,screenshots,report}
+[ -n "$target" ] && echo "$target" > "$d/scope.txt"
+[ -f "$d/notes/notes.md" ] || printf '# %s\n\nTarget: %s\nStarted: %s\n\n## Log\n' "$name" "$target" "$(date -Is)" > "$d/notes/notes.md"
+export ENG="$d" TARGET="$target"
+if tmux has-session -t "$name" 2>/dev/null; then exec tmux attach -t "$name"; fi
+tmux new-session -d -s "$name" -c "$d" -n shell
+tmux new-window  -t "$name" -c "$d/scans" -n scans
+tmux new-window  -t "$name" -c "$d/notes" -n notes "${EDITOR:-nano} notes.md"
+tmux select-window -t "$name:shell"
+exec tmux attach -t "$name"

@@ -1,0 +1,328 @@
+/* =========================================================
+   SABER // CYBER ICE FLAT
+   GTK3 SAFE
+   NO PILLS
+   NO MODULE BOXES
+   NO BORDERS
+   ========================================================= */
+
+
+/* =========================================================
+   GLOBAL
+   ========================================================= */
+
+* {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    font-weight: 600;
+
+    border: none;
+    min-height: 0;
+}
+
+
+/* =========================================================
+   BAR
+   ========================================================= */
+
+window#waybar {
+    background: #0d1117;
+    color: #d8f3ff;
+}
+
+
+/* =========================================================
+   WORKSPACES
+   ========================================================= */
+
+#workspaces {
+    margin: 0;
+    padding: 0 6px;
+}
+
+#workspaces button {
+    margin: 0 3px;
+    padding: 2px 8px;
+
+    color: #8b98a5;
+    background: transparent;
+
+    border-radius: 3px;
+
+    transition:
+        color 0.2s ease-in-out,
+        background-color 0.2s ease-in-out,
+        box-shadow 0.2s ease-in-out;
+}
+
+#workspaces button:hover {
+    color: #d8f3ff;
+
+    background: rgba(94, 200, 216, 0.08);
+
+    box-shadow:
+        0 1px 0 rgba(94, 200, 216, 0.25);
+}
+
+#workspaces button.active {
+    color: #0d1117;
+
+    background: #5ec8d8;
+
+    box-shadow: none;
+}
+
+
+/* =========================================================
+   MEDIA
+   ========================================================= */
+
+#mpris {
+    color: #b8c4cc;
+
+    margin-left: 14px;
+    padding: 0 4px;
+
+    transition:
+        color 0.2s ease-in-out,
+        opacity 0.2s ease-in-out,
+        box-shadow 0.2s ease-in-out;
+}
+
+#mpris:hover {
+    color: #89dceb;
+
+    box-shadow:
+        0 1px 0 rgba(94, 200, 216, 0.35);
+}
+
+
+/* =========================================================
+   CLOCK
+   ========================================================= */
+
+#clock {
+    color: #89dceb;
+
+    padding: 0 8px;
+
+    transition:
+        color 0.2s ease-in-out,
+        opacity 0.2s ease-in-out,
+        box-shadow 0.2s ease-in-out;
+}
+
+#clock:hover {
+    color: #d8f3ff;
+
+    box-shadow:
+        0 1px 0 rgba(94, 200, 216, 0.40);
+}
+
+
+/* =========================================================
+   AUDIO
+   ========================================================= */
+
+#pulseaudio {
+    color: #d8f3ff;
+
+    padding: 0 4px;
+
+    transition:
+        color 0.2s ease-in-out,
+        opacity 0.2s ease-in-out,
+        box-shadow 0.2s ease-in-out;
+}
+
+#pulseaudio:hover {
+    color: #89dceb;
+
+    box-shadow:
+        0 1px 0 rgba(94, 200, 216, 0.30);
+}
+
+#pulseaudio.muted {
+    color: #78838c;
+}
+
+
+/* =========================================================
+   BATTERY
+   ========================================================= */
+
+#battery {
+    color: #d8f3ff;
+
+    padding: 0 4px;
+
+    transition:
+        color 0.2s ease-in-out,
+        opacity 0.2s ease-in-out,
+        box-shadow 0.2s ease-in-out;
+}
+
+#battery:hover {
+    color: #89dceb;
+
+    box-shadow:
+        0 1px 0 rgba(94, 200, 216, 0.30);
+}
+
+#battery.charging {
+    color: #89dceb;
+}
+
+#battery.warning {
+    color: #d8f3ff;
+}
+
+#battery.critical {
+    color: #ff6b81;
+}
+
+
+/* =========================================================
+   BLUETOOTH
+   ========================================================= */
+
+#bluetooth {
+    color: #d8f3ff;
+
+    padding: 0 4px;
+
+    transition:
+        color 0.2s ease-in-out,
+        opacity 0.2s ease-in-out,
+        box-shadow 0.2s ease-in-out;
+}
+
+#bluetooth:hover {
+    color: #89dceb;
+
+    box-shadow:
+        0 1px 0 rgba(94, 200, 216, 0.30);
+}
+
+#bluetooth.disabled,
+#bluetooth.off {
+    color: #68747e;
+}
+
+
+/* =========================================================
+   NETWORK
+   ========================================================= */
+
+#network {
+    color: #d8f3ff;
+
+    padding: 0 4px;
+
+    transition:
+        color 0.2s ease-in-out,
+        opacity 0.2s ease-in-out,
+        box-shadow 0.2s ease-in-out;
+}
+
+#network:hover {
+    color: #89dceb;
+
+    box-shadow:
+        0 1px 0 rgba(94, 200, 216, 0.30);
+}
+
+#network.disconnected {
+    color: #78838c;
+}
+
+
+/* =========================================================
+   TEMPERATURE
+   ========================================================= */
+
+#temperature {
+    color: #d8f3ff;
+
+    padding: 0 4px;
+
+    transition:
+        color 0.2s ease-in-out,
+        opacity 0.2s ease-in-out,
+        box-shadow 0.2s ease-in-out;
+}
+
+#temperature:hover {
+    color: #89dceb;
+
+    box-shadow:
+        0 1px 0 rgba(94, 200, 216, 0.30);
+}
+
+#temperature.critical {
+    color: #ff6b81;
+}
+
+
+/* =========================================================
+   BRIGHTNESS
+   ========================================================= */
+
+#backlight {
+    color: #d8f3ff;
+
+    padding: 0 4px;
+
+    transition:
+        color 0.2s ease-in-out,
+        opacity 0.2s ease-in-out,
+        box-shadow 0.2s ease-in-out;
+}
+
+#backlight:hover {
+    color: #89dceb;
+
+    box-shadow:
+        0 1px 0 rgba(94, 200, 216, 0.30);
+}
+
+
+/* =========================================================
+   DISK
+   ========================================================= */
+
+#disk {
+    color: #d8f3ff;
+
+    padding: 0 4px;
+
+    transition:
+        color 0.2s ease-in-out,
+        opacity 0.2s ease-in-out,
+        box-shadow 0.2s ease-in-out;
+}
+
+#disk:hover {
+    color: #89dceb;
+
+    box-shadow:
+        0 1px 0 rgba(94, 200, 216, 0.30);
+}
+
+
+/* =========================================================
+   TOOLTIP
+   ========================================================= */
+
+tooltip {
+    background: #11151a;
+
+    color: #d8f3ff;
+
+    border: 1px solid rgba(94, 200, 216, 0.20);
+    border-radius: 4px;
+}
+
+tooltip label {
+    padding: 6px 8px;
+}

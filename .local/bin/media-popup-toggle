@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+
+APP="$HOME/.config/media-popup/media.py"
+PIDFILE="/run/user/$(id -u)/media-popup.pid"
+
+# Toggle existing application or launch a new one
+if [[ -f "$PIDFILE" ]] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+    kill -USR1 "$(cat "$PIDFILE")"
+else
+    nohup python3 -u "$APP" \
+        >> /tmp/media-popup.log 2>&1 </dev/null &
+fi
+
+# Wait for Hyprland to register the window
+for i in $(seq 1 30); do
+    sleep 0.1
+
+    ADDR=$(hyprctl clients -j | python3 -c '
+import json, sys
+for w in json.load(sys.stdin):
+    if w.get("title") == "Media Popup" and w.get("visible"):
+        print(w["address"])
+        break
+')
+
+    if [[ -n "$ADDR" ]]; then
+        # Hyprland 0.57 Lua dispatch; x centred on the monitor, y = 48
+        X=$(hyprctl -j monitors | python3 -c "
+import json,sys
+m=json.load(sys.stdin)[0]; w=m['width']/m['scale']
+c=[c for c in json.loads(sys.argv[1]) if c['address']=='$ADDR'][0]
+print(int((w-c['size'][0])/2))" "$(hyprctl clients -j)")
+        hyprctl dispatch "hl.dsp.window.move({ x = ${X:-590}, y = 48, window = \"address:$ADDR\" })" >/dev/null
+        break
+    fi
+done

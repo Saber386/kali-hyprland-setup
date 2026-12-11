@@ -1,0 +1,6 @@
+@import "glass.rasi"
+window { width: 560px; }
+listview { columns: 1; lines: 9; spacing: 4px; }
+element { orientation: horizontal; padding: 9px 12px; spacing: 12px; }
+element-icon { size: 22px; }
+element-text { horizontal-align: 0; }

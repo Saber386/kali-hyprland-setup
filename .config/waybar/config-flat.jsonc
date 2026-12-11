@@ -1,0 +1,225 @@
+{
+    // =========================================================
+    // SABER // CYBER ICE — FLAT
+    // =========================================================
+
+    "layer": "top",
+    "position": "top",
+    "height": 34,
+    "spacing": 14,
+
+    // ---------------------------------------------------------
+    // LEFT — WORKSPACES + MEDIA
+    // ---------------------------------------------------------
+
+    "modules-left": [
+        "hyprland/workspaces",
+        "mpris"
+    ],
+
+    // ---------------------------------------------------------
+    // CENTER — CLOCK
+    // ---------------------------------------------------------
+
+    "modules-center": [
+        "clock"
+    ],
+
+    // ---------------------------------------------------------
+    // RIGHT — SYSTEM
+    // ---------------------------------------------------------
+
+    "modules-right": [
+        "pulseaudio",
+        "battery",
+        "bluetooth",
+        "network",
+        "temperature",
+        "backlight",
+        "disk"
+    ],
+
+
+    // =========================================================
+    // WORKSPACES
+    // =========================================================
+
+    "hyprland/workspaces": {
+        "format": "{name}",
+        "on-click": "activate",
+        "sort-by-number": true,
+        "disable-scroll": true
+    },
+
+
+    // =========================================================
+    // MEDIA / MPRIS
+    // =========================================================
+
+    "mpris": {
+        "format": "  {artist} - {title}  {elapsedTime:%M:%S}/{totalTime:%M:%S}",
+        "format-paused": "  {artist} - {title}  {elapsedTime:%M:%S}/{totalTime:%M:%S}",
+        "format-stopped": "  No media",
+
+        "max-length": 55,
+        "dynamic-len": 30,
+
+        "tooltip-format": "{player}\n{artist} - {title}\n{elapsedTime:%M:%S} / {totalTime:%M:%S}",
+
+        "on-click": "playerctl play-pause",
+        "on-click-right": "playerctl next",
+        "on-click-middle": "playerctl previous"
+    },
+
+
+    // =========================================================
+    // CLOCK
+    // =========================================================
+
+    "clock": {
+        "format": "󰥔  {:%A, %d. %B %I:%M %p}",
+        "tooltip-format": "<big>{:%A, %d. %B %Y}</big>\n<tt>{calendar}</tt>"
+    },
+
+
+    // =========================================================
+    // AUDIO
+    // =========================================================
+
+    "pulseaudio": {
+        "format": "{icon} {volume}%",
+        "format-muted": "󰝟 0%",
+
+        "format-bluetooth": "{icon} {volume}%",
+
+        "format-icons": {
+            "default": [
+                "󰕿",
+                "󰖀",
+                "󰕾"
+            ]
+        },
+
+        "scroll-step": 5,
+
+        "on-click": "pavucontrol",
+        "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+
+        "tooltip-format": "{desc}\nVolume: {volume}%"
+    },
+
+
+    // =========================================================
+    // BATTERY
+    // =========================================================
+
+    "battery": {
+        "format": "{icon} {capacity}%",
+        "format-charging": "󰂄 {capacity}%",
+        "format-full": "󰁹 {capacity}%",
+
+        "states": {
+            "warning": 30,
+            "critical": 15
+        },
+
+        "format-icons": [
+            "󰂎",
+            "󰁺",
+            "󰁻",
+            "󰁼",
+            "󰁽",
+            "󰁾",
+            "󰁿",
+            "󰂀",
+            "󰂁",
+            "󰂂",
+            "󰁹"
+        ],
+
+        "tooltip-format": "Battery: {capacity}%\nStatus: {status}\nTime: {time}"
+    },
+
+
+    // =========================================================
+    // BLUETOOTH
+    // =========================================================
+
+    "bluetooth": {
+        "format": "󰂯 {num_connections}",
+        "format-disabled": "󰂲",
+        "format-off": "󰂲",
+
+        "format-connected": "󰂱 {num_connections}",
+
+        "tooltip-format": "Bluetooth\n{num_connections} connected",
+        "tooltip-format-connected": "{num_connections} connected\n{device_enumerate}",
+
+        "tooltip-format-enumerate-connected": "• {device_alias}",
+        "tooltip-format-enumerate-connected-battery": "• {device_alias} ({device_battery_percentage}%)",
+
+        "on-click": "blueman-manager"
+    },
+
+
+    // =========================================================
+    // NETWORK
+    // =========================================================
+
+    "network": {
+        "format-wifi": "󰖩 {signalStrength}%",
+        "format-ethernet": "󰈀",
+        "format-disconnected": "󰖪",
+
+        "tooltip-format-wifi": "{essid}\n{ifname}\nIP: {ipaddr}\nSignal: {signalStrength}%",
+        "tooltip-format-ethernet": "Ethernet\n{ifname}\nIP: {ipaddr}",
+        "tooltip-format-disconnected": "Network disconnected",
+
+        "on-click": "nm-connection-editor"
+    },
+
+
+    // =========================================================
+    // TEMPERATURE
+    // =========================================================
+
+    "temperature": {
+        "critical-threshold": 80,
+
+        "format": "󰔏 {temperatureC}°C",
+        "format-critical": "󰔏 {temperatureC}°C",
+
+        "tooltip-format": "CPU Temperature: {temperatureC}°C"
+    },
+
+
+    // =========================================================
+    // BRIGHTNESS
+    // =========================================================
+
+    "backlight": {
+        "format": "{icon} {percent}%",
+
+        "format-icons": [
+            "󰃞",
+            "󰃟",
+            "󰃠"
+        ],
+
+        "tooltip-format": "Brightness: {percent}%"
+    },
+
+
+    // =========================================================
+    // DISK
+    // =========================================================
+
+    "disk": {
+        "path": "/",
+        "interval": 30,
+
+        "format": "󰋊 {percentage_used}%",
+
+        "tooltip-format": "Disk: {percentage_used}% used\nFree: {free}\nTotal: {total}"
+    }
+}

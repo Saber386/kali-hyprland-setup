@@ -1,0 +1,69 @@
+@import "wallpal-colors.css";
+
+* {
+    font-family: "JetBrainsMono Nerd Font Propo", "JetBrainsMono Nerd Font";
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 0;
+    border: none;
+    border-radius: 0;
+}
+
+window#waybar { background: transparent; color: @text; }
+
+/* Floating glass islands: translucent so the wallpaper shows through */
+.modules-left, .modules-center, .modules-right {
+    background: @glassbg;
+    border: 1px solid alpha(@accent, 0.18);
+    border-radius: 18px;
+    padding: 0 10px;
+    margin: 0;
+}
+
+/* workspaces: numbers, dimmed when inactive, accent pill when active */
+#workspaces button {
+    color: alpha(@muted, 0.6);
+    background: transparent;
+    font-size: 13px;
+    padding: 0 9px;
+    margin: 5px 2px;
+    border-radius: 12px;
+    transition: all 250ms ease;
+}
+#workspaces button:hover { color: @text; background: alpha(@accent, 0.16); }
+#workspaces button.active { color: @on-accent; background: @accent; }
+#workspaces button.urgent { color: @on-accent; background: @red; }
+
+#window { color: alpha(@muted, 0.9); padding: 0 6px 0 10px; font-weight: 500; }
+
+#mpris { color: @accent; padding: 0 16px; }
+#mpris:hover { color: @text; text-shadow: 0 0 10px alpha(@accent, 0.7); }
+
+#custom-stats, #cpu, #memory, #temperature, #backlight,
+#pulseaudio, #network, #bluetooth, #battery, #clock, #tray {
+    padding: 0 9px;
+    margin: 5px 1px;
+    border-radius: 12px;
+    color: @text;
+    transition: all 200ms ease;
+}
+#custom-stats { color: @accent; }
+#cpu, #memory, #temperature, #backlight { color: @muted; }
+#custom-stats:hover, #cpu:hover, #memory:hover, #temperature:hover, #backlight:hover,
+#pulseaudio:hover, #network:hover, #bluetooth:hover, #battery:hover, #clock:hover {
+    background: alpha(@accent, 0.15);
+    color: @accent;
+}
+#pulseaudio.muted, #bluetooth.off, #bluetooth.disabled, #network.disconnected { color: alpha(@muted, 0.5); }
+#clock { color: @text; padding-right: 12px; }
+#battery.charging, #battery.plugged { color: @text; }
+#battery.warning:not(.charging) { color: @yellow; }
+#battery.critical:not(.charging) { color: @red; }
+#temperature.critical { color: @red; }
+
+tooltip {
+    background: alpha(@tip, 0.88);
+    border: 1px solid alpha(@accent, 0.3);
+    border-radius: 12px;
+}
+tooltip label { color: @text; padding: 4px 6px; }

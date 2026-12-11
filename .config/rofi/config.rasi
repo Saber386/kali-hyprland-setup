@@ -1,0 +1,18 @@
+configuration {
+    modes: "drun";
+    show-icons: true;
+    icon-theme: "Papirus-Dark";
+    font: "JetBrainsMono Nerd Font 11";
+    display-drun: "󰍉";
+    drun-display-format: "{name}";
+    drun-show-actions: false;
+    matching: "fuzzy";
+    sort: true;
+    sorting-method: "fzf";
+    disable-history: false;
+    case-sensitive: false;
+    hover-select: false;
+    me-select-entry: "";
+    me-accept-entry: "MousePrimary";
+}
+@theme "~/.config/rofi/glass.rasi"

@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""wallpal: wallpaper -> palette -> rendered templates (Wallust-compatible variable names).
+Usage: wallpal <image> [--dry]   |  wallpal --render   (re-render from cache)"""
+import sys, json, colorsys, os, re
+from pathlib import Path
+from PIL import Image
+
+CFG = Path.home() / ".config/wallpal"
+CACHE = Path.home() / ".cache/wallpal/colors.json"
+
+def hexc(r, g, b): return "#%02x%02x%02x" % (round(r*255), round(g*255), round(b*255))
+def hsv(h, s, v): return hexc(*colorsys.hsv_to_rgb(h % 1.0, max(0, min(1, s)), max(0, min(1, v))))
+
+def lum(h):
+    r, g, b = [int(h[i:i+2], 16)/255 for i in (1, 3, 5)]
+    f = lambda c: c/12.92 if c <= 0.03928 else ((c+0.055)/1.055)**2.4
+    return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b)
+
+def contrast(a, b):
+    la, lb = lum(a), lum(b)
+    hi, lo = max(la, lb), min(la, lb)
+    return (hi + 0.05) / (lo + 0.05)
+
+def ensure(hexc_, bg, ratio=4.5):
+    """check_contrast: lift value until the color reads on the dark background."""
+    r, g, b = [int(hexc_[i:i+2], 16)/255 for i in (1, 3, 5)]
+    h, s, v = colorsys.rgb_to_hsv(r, g, b)
+    while contrast(hsv(h, s, v), bg) < ratio and v < 1.0:
+        v = min(1.0, v + 0.03); s = max(0.0, s - 0.01)
+    return hsv(h, s, v)
+
+def mean_luma(path):
+    im = Image.open(path).convert("L"); im.thumbnail((64, 64))
+    d = list(im.get_flattened_data() if hasattr(im, "get_flattened_data") else im.getdata())
+    return sum(d) / len(d) / 255
+
+def extract(path):
+    im = Image.open(path).convert("RGB")
+    im.thumbnail((96, 96))
+    bins = {}
+    for r, g, b in (im.get_flattened_data() if hasattr(im, "get_flattened_data") else im.getdata()):
+        h, s, v = colorsys.rgb_to_hsv(r/255, g/255, b/255)
+        if s < 0.25 or v < 0.2: continue          # ignore greys / near-black
+        k = int(h*24) % 24
+        w = s * v
+        bins[k] = bins.get(k, 0) + w
+    ranked = sorted(bins, key=bins.get, reverse=True)
+    hues = []
+    for k in ranked:                              # keep hues that are well separated
+        h = (k + 0.5) / 24
+        if all(min(abs(h-x), 1-abs(h-x)) > 0.06 for x in hues): hues.append(h)
+    return hues or [0.55]
+
+def build(hues, luma=0.3):
+    base = hues[0]
+    # semantic anchors, nudged toward the wallpaper's own hues when one is close
+    anchors = {1: 0.98, 2: 0.38, 3: 0.12, 4: 0.60, 5: 0.80, 6: 0.50}
+    c = {}
+    for i, a in anchors.items():
+        near = min(hues, key=lambda x: min(abs(x-a), 1-abs(x-a)))
+        h = near if min(abs(near-a), 1-abs(near-a)) < 0.07 else a
+        c[i] = hsv(h, 0.62, 0.92)
+    p = {
+        "background": hsv(base, 0.45, 0.07),
+        "foreground": hsv(base, 0.10, 0.93),
+        "cursor": hsv(base, 0.55, 0.95),
+        "color0": hsv(base, 0.40, 0.12),
+        "color7": hsv(base, 0.08, 0.85),
+        "color8": hsv(base, 0.30, 0.30),
+        "color15": hsv(base, 0.05, 0.98),
+        "accent": hsv(base, 0.70, 1.0),
+        "accent2": hsv(hues[1] if len(hues) > 1 else base+0.08, 0.65, 1.0),
+        "surface": hsv(base, 0.40, 0.14),
+    }
+    for i, v in c.items():
+        p[f"color{i}"] = v
+        h, s, vv = colorsys.rgb_to_hsv(*[int(v[j:j+2], 16)/255 for j in (1, 3, 5)])
+        p[f"color{i+8}"] = hsv(h, s*0.8, min(1, vv*1.08))
+    for k in list(p):
+        if k not in ('background', 'surface', 'color0', 'color8'):
+            p[k] = ensure(p[k], p['background'], 7.0 if k == 'foreground' else 4.5)
+    # contrast guard: foreground must be readable on background
+    assert lum(p["foreground"]) > 0.5 and lum(p["background"]) < 0.05
+    # brighter wallpaper -> deeper glass so bar text stays readable
+    p['glass'] = '%.2f' % min(0.88, 0.55 + 0.45 * luma)
+    p['glass_hex'] = '%02x' % int(float(p['glass']) * 255)
+    return p
+
+def render(p, wallpaper):
+    tg = json.loads((CFG / "targets.json").read_text())
+    def sub(m):
+        name, mod = m.group(1), m.group(2)
+        if name == "wallpaper": return wallpaper
+        v = p[name]
+        if mod == "strip": return v[1:]
+        if mod == "rgb": return ",".join(str(int(v[i:i+2], 16)) for i in (1, 3, 5))
+        return v
+    for tpl, dest in tg.items():
+        out = re.sub(r"\{\{(\w+)(?:\.(\w+))?\}\}", sub, (CFG / "templates" / tpl).read_text())
+        d = Path(os.path.expanduser(dest)); d.parent.mkdir(parents=True, exist_ok=True)
+        d.write_text(out); print("wrote", d)
+    tint_icons(p)
+
+def tint_icons(p):
+    src = Path("/usr/share/wlogout/icons"); dst = Path.home() / ".config/wlogout/icons"
+    if not src.is_dir(): return
+    dst.mkdir(parents=True, exist_ok=True)
+    col = tuple(int(p["accent"][i:i+2], 16) for i in (1, 3, 5))
+    for f in src.glob("*.png"):
+        a = Image.open(f).convert("RGBA").split()[3]
+        im = Image.new("RGBA", a.size, col + (255,)); im.putalpha(a); im.save(dst / f.name)
+
+def main():
+    a = sys.argv[1:]
+    if not a: sys.exit(__doc__)
+    if a[0] == "--render":
+        d = json.loads(CACHE.read_text()); render(d["palette"], d["wallpaper"]); return
+    img = os.path.abspath(os.path.expanduser(a[0]))
+    p = build(extract(img), mean_luma(img))
+    CACHE.write_text(json.dumps({"wallpaper": img, "palette": p}, indent=1))
+    print(json.dumps(p, indent=1))
+    if "--dry" not in a: render(p, img)
+main()

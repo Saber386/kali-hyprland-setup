@@ -1,0 +1,561 @@
+### hyprctl binds
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: Q
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(close)
+	arg: 7
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: RETURN
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(exec_cmd)
+	arg: 10
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: D
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(exec_cmd)
+	arg: 13
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: B
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(exec_cmd)
+	arg: 16
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: E
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(exec_cmd)
+	arg: 19
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: L
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(exec_cmd)
+	arg: 22
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: M
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(exec_cmd)
+	arg: 25
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: T
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(exec_cmd)
+	arg: 28
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: W
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(exec_cmd)
+	arg: 31
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: V
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(exec_cmd)
+	arg: 34
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: 1
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(focus)
+	arg: 37
+
+bind
+	flags: 
+	modmask: 65
+	submap: 
+	key: 1
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(move)
+	arg: 40
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: 2
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(focus)
+	arg: 43
+
+bind
+	flags: 
+	modmask: 65
+	submap: 
+	key: 2
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(move)
+	arg: 46
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: 3
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(focus)
+	arg: 49
+
+bind
+	flags: 
+	modmask: 65
+	submap: 
+	key: 3
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(move)
+	arg: 52
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: 4
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(focus)
+	arg: 55
+
+bind
+	flags: 
+	modmask: 65
+	submap: 
+	key: 4
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(move)
+	arg: 58
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: 5
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(focus)
+	arg: 61
+
+bind
+	flags: 
+	modmask: 65
+	submap: 
+	key: 5
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(move)
+	arg: 64
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: 6
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(focus)
+	arg: 67
+
+bind
+	flags: 
+	modmask: 65
+	submap: 
+	key: 6
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(move)
+	arg: 70
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: 7
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(focus)
+	arg: 73
+
+bind
+	flags: 
+	modmask: 65
+	submap: 
+	key: 7
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(move)
+	arg: 76
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: 8
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(focus)
+	arg: 79
+
+bind
+	flags: 
+	modmask: 65
+	submap: 
+	key: 8
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(move)
+	arg: 82
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: 9
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(focus)
+	arg: 85
+
+bind
+	flags: 
+	modmask: 65
+	submap: 
+	key: 9
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(move)
+	arg: 88
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: 0
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(focus)
+	arg: 91
+
+bind
+	flags: 
+	modmask: 65
+	submap: 
+	key: 0
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(move)
+	arg: 94
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: LEFT
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(focus)
+	arg: 97
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: RIGHT
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(focus)
+	arg: 100
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: UP
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(focus)
+	arg: 103
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: DOWN
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(focus)
+	arg: 106
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: F1
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(exec_cmd)
+	arg: 109
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: F2
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(exec_cmd)
+	arg: 112
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: F3
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(exec_cmd)
+	arg: 115
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: F4
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(exec_cmd)
+	arg: 118
+
+bind
+	flags: 
+	modmask: 64
+	submap: 
+	key: F5
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(exec_cmd)
+	arg: 121
+
+bind
+	flags: 
+	modmask: 65
+	submap: 
+	key: S
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(exec_cmd)
+	arg: 124
+
+bind
+	flags: 
+	modmask: 65
+	submap: 
+	key: C
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(exec_cmd)
+	arg: 127
+
+bind
+	flags: 
+	modmask: 65
+	submap: 
+	key: P
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(exec_cmd)
+	arg: 130
+
+bind
+	flags: 
+	modmask: 65
+	submap: 
+	key: W
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(exec_cmd)
+	arg: 133
+
+bind
+	flags: 
+	modmask: 65
+	submap: 
+	key: B
+	keycode: 0
+	catchall: false
+	description: 
+	dispatcher: HL.Dispatcher(exec_cmd)
+	arg: 136
+
+
+
+### hyprland.lua binds
+88:hl.bind(mainMod .. " + Q", hl.dsp.window.close())
+89:hl.bind(mainMod .. " + RETURN", hl.dsp.exec_cmd("kitty"))
+90:hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("wofi --show drun"))
+91:hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("brave-browser"))
+92:hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("thunar"))
+93:hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
+96:hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("~/.local/bin/media-popup-toggle"))
+97:hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("~/.local/bin/waybar-theme-switcher"))
+98:hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("qs -p /home/saber/.config/quickshell/hyprquickpaper"))
+99:hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("sh -c 'cliphist list | wofi --dmenu | cliphist decode | wl-copy'"))
+104:    hl.bind(mainMod .. " + " .. key, hl.dsp.focus({workspace = i}))
+105:    hl.bind(mainMod .. " + SHIFT + " .. key,
+110:hl.bind(mainMod .. " + LEFT", hl.dsp.focus({direction = "left"}))
+111:hl.bind(mainMod .. " + RIGHT", hl.dsp.focus({direction = "right"}))
+112:hl.bind(mainMod .. " + UP", hl.dsp.focus({direction = "up"}))
+113:hl.bind(mainMod .. " + DOWN", hl.dsp.focus({direction = "down"}))
+116:hl.bind(mainMod .. " + F1",
+118:hl.bind(mainMod .. " + F2",
+120:hl.bind(mainMod .. " + F3",
+124:hl.bind(mainMod .. " + F4",
+126:hl.bind(mainMod .. " + F5",
+130:hl.bind(mainMod .. " + SHIFT + S",
+133:hl.bind(mainMod .. " + SHIFT + C",
+137:hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("wlogout"))
+140:hl.bind(mainMod .. " + SHIFT + W",
+142:hl.bind(mainMod .. " + SHIFT + B",
+### hyprland.conf binds
+63:bind = $mod, V, exec, sh -c 'cliphist list | wofi --dmenu | cliphist decode | wl-copy'
+64:bind = $mod, RETURN, exec, kitty
+65:bind = $mod, Q, killactive
+66:bind = $mod, D, exec, wofi --show drun
+67:bind = $mod, B, exec, brave-browser
+69:bind = $mod, 1, workspace, 1
+70:bind = $mod, 2, workspace, 2
+71:bind = $mod, 3, workspace, 3
+72:bind = $mod, 4, workspace, 4
+74:bind = $mod SHIFT, 1, movetoworkspace, 1
+75:bind = $mod SHIFT, 2, movetoworkspace, 2
+76:bind = $mod SHIFT, 3, movetoworkspace, 3
+77:bind = $mod SHIFT, 4, movetoworkspace, 4
+78:bind = $mod, L, exec, hyprlock
+79:bind = $mod, E, exec, thunar
+80:bind = $mod, F4, exec, brightnessctl set 5%-
+81:bind = $mod, F5, exec, brightnessctl set 5%+
+83:bind = $mod, F2, exec, wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+84:bind = $mod, F3, exec, wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+
+85:bind = $mod, F1, exec, wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+86:bind = $mod, T, exec, ~/.local/bin/waybar-theme-switcher
+87:bind = $mod, M, exec, ~/.local/bin/media-popup-toggle
+90:bind = $mod SHIFT, S, exec, grim -g "$(slurp)" ~/Pictures/Screenshots/$(date +'%Y-%m-%d_%H-%M-%S').png
+91:bind = $mod SHIFT, C, exec, grim -g "$(slurp)" - | wl-copy
+93:bind = $mod SHIFT, P, exec, wlogout -b 2
+96:bind = ALT, TAB, cyclenext
+97:bind = ALT SHIFT, TAB, cyclenext, prev
+100:bind = $mod, LEFT, movefocus, l
+101:bind = $mod, RIGHT, movefocus, r
+102:bind = $mod, UP, movefocus, u
+103:bind = $mod, DOWN, movefocus, d
+106:bind = $mod, W, exec, qs -p /home/saber/.config/quickshell/hyprquickpaper
+110:bind = $mod, 5, workspace, 5
+111:bind = $mod SHIFT, 5, movetoworkspace, 5
+112:bind = $mod, 6, workspace, 6
+113:bind = $mod SHIFT, 6, movetoworkspace, 6
+114:bind = $mod, 7, workspace, 7
+115:bind = $mod SHIFT, 7, movetoworkspace, 7
+116:bind = $mod, 8, workspace, 8
+117:bind = $mod SHIFT, 8, movetoworkspace, 8
+118:bind = $mod, 9, workspace, 9
+119:bind = $mod SHIFT, 9, movetoworkspace, 9
+120:bind = $mod, 0, workspace, 10
+121:bind = $mod SHIFT, 0, movetoworkspace, 10
+124:bind = $mod SHIFT, W, exec, nm-connection-editor
+125:bind = $mod SHIFT, B, exec, blueman-manager

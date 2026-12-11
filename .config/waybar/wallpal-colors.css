@@ -1,0 +1,15 @@
+@define-color bg rgba(10,15,18, 0.62);
+@define-color bg-hover rgba(21,30,36, 0.85);
+@define-color surface rgba(21,30,36, 0.62);
+@define-color accent #4dbcff;
+@define-color cyan #59ebd8;
+@define-color text #d5e4ed;
+@define-color muted #c7d2d9;
+@define-color border rgba(77,188,255, 0.25);
+@define-color red #eb6b59;
+@define-color yellow #ebb459;
+@define-color green #59eb90;
+@define-color on-accent #0a0f12;
+@define-color tip #0a0f12;
+@define-color solid #151e24;
+@define-color glassbg rgba(10,15,18, 0.61);

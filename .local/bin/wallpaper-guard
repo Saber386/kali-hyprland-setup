@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Pause the video wallpaper on battery, fullscreen, or gamemode; resume otherwise.
+FLAG="$HOME/.config/wallpal/gamemode"; paused=0
+while sleep 5; do
+  pid=$(pgrep -x mpvpaper | head -1) || true; [ -z "${pid:-}" ] && continue
+  ac=$(cat /sys/class/power_supply/AC0/online 2>/dev/null || echo 1)
+  fs=$(hyprctl activewindow -j 2>/dev/null | python3 -c "import json,sys;d=json.load(sys.stdin);print(1 if d.get('fullscreen',0) else 0)" 2>/dev/null || echo 0)
+  if [ "$ac" = 0 ] || [ "$fs" = 1 ] || [ -e "$FLAG" ]; then want=1; else want=0; fi
+  if [ "$want" != "$paused" ]; then
+    pkill -$([ $want = 1 ] && echo STOP || echo CONT) -x mpvpaper; paused=$want
+  fi
+done

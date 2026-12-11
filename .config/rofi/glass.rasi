@@ -1,0 +1,35 @@
+@import "wallpal-colors.rasi"
+
+window {
+    width: 640px;
+    location: center;
+    anchor: center;
+    border: 1px solid;
+    border-color: @accent-border;
+    border-radius: 20px;
+    background-color: @bg;
+    padding: 18px;
+}
+mainbox { spacing: 16px; children: [ inputbar, listview ]; background-color: transparent; }
+inputbar {
+    spacing: 10px; padding: 12px 16px; border-radius: 14px;
+    background-color: @surface; text-color: @fg; children: [ prompt, entry ];
+}
+prompt { background-color: transparent; enabled: true; text-color: @accent; font: "JetBrainsMono Nerd Font 14"; }
+entry { background-color: transparent; placeholder: "Search apps…"; placeholder-color: @muted; text-color: @fg; cursor-color: @accent; }
+listview {
+    columns: 5; lines: 3; fixed-columns: true; fixed-height: true; scrollbar: false;
+    spacing: 8px; background-color: transparent; cycle: true;
+}
+element {
+    orientation: vertical; padding: 14px 6px 10px 6px; spacing: 8px;
+    border: 1px solid; border-color: transparent; border-radius: 14px;
+    background-color: transparent; text-color: @fg;
+}
+element selected.normal, element selected.active {
+    background-color: @accent-soft; border-color: @accent-border; text-color: @fg;
+}
+element-icon { size: 52px; horizontal-align: 0.5; background-color: transparent; }
+element-text { horizontal-align: 0.5; vertical-align: 0.5; text-color: inherit; background-color: transparent; font: "JetBrainsMono Nerd Font 9"; }
+message { background-color: @surface; border-radius: 12px; padding: 8px; }
+textbox { text-color: @fg; background-color: transparent; }

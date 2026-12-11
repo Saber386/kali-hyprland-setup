@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# screenshot [region|full|annotate]
+#  region   : select area -> saved to ~/Pictures/Screenshots AND copied to clipboard (just Ctrl+V)
+#  full     : whole screen, same
+#  annotate : select area -> swappy (Save/Copy buttons inside)
+# SHOT_GEOM="x,y WxH" skips the selector (used for testing).
+set -uo pipefail
+mode="${1:-region}"; dir="$HOME/Pictures/Screenshots"; mkdir -p "$dir"
+f="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"
+acc=$(python3 -c "import json;print(json.load(open('$HOME/.cache/wallpal/colors.json'))['palette']['accent'][1:])" 2>/dev/null || echo 4dc9ff)
+sel() { slurp -d -b 00000055 -c "${acc}ff" -s "${acc}22" -w 2; }
+case "$mode" in
+  full) grim "$f" ;;
+  annotate) g="${SHOT_GEOM:-$(sel)}" || exit 0; [ -n "$g" ] || exit 0
+            grim -g "$g" - | exec swappy -f - -o "$f" ; exit 0 ;;
+  *) g="${SHOT_GEOM:-$(sel)}" || exit 0; [ -n "$g" ] || exit 0; grim -g "$g" "$f" ;;
+esac
+[ -s "$f" ] || { notify-send -u critical "Screenshot failed"; exit 1; }
+wl-copy --type image/png < "$f"
+notify-send -t 3000 -i "$f" "Screenshot copied" "Press Ctrl+V to paste · saved to Pictures/Screenshots"

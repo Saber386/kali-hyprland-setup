@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# rofi picker over still wallpapers (with thumbnails)
+dirs=("$HOME/Pictures/Wallpapers" "$HOME/Pictures/wallpapers" "$HOME/Pictures/WallpaperGallery")
+sel=$(find "${dirs[@]}" -maxdepth 2 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.mp4' \) 2>/dev/null | sort |
+  while read -r f; do printf '%s\0icon\x1f%s\n' "$(basename "$f")" "$f"; done | rofi -dmenu -i -show-icons -p "󰸉" -theme ~/.config/rofi/list.rasi -format i) || exit 0
+mapfile -t files < <(find "${dirs[@]}" -maxdepth 2 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.mp4' \) 2>/dev/null | sort)
+exec wallpaper-set "${files[$sel]}"
