@@ -32,6 +32,17 @@ src, out, w, h = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
 ImageOps.fit(Image.open(src).convert("RGB"), (w, h), Image.LANCZOS, centering=(0.5, 0.5)).save(out, quality=95)
 PY
   [ -s "$OUT" ] || { echo "crop failed" >&2; exit 1; }
+  # Transition: cover the wallpaper layer with the previous frame, swap underneath, then animate it away.
+  PREV=$(ls "$CACHE"/current-[ab].jpg 2>/dev/null | grep -v -x "$OUT" | head -1)
+  FX_PID=""
+  FX_STYLE=$(cat "$STATE/transition" 2>/dev/null || echo random)
+  if [ -n "$PREV" ] && [ "$FX_STYLE" != off ] && pgrep -x hyprpaper >/dev/null && [ -x "$HOME/.local/bin/wallpaper-fx" ]; then
+    FX_FIFO=$(mktemp -u "$CACHE/fx.XXXXXX"); mkfifo "$FX_FIFO"
+    setsid "$HOME/.local/bin/wallpaper-fx" "$PREV" "$FX_STYLE" >"$FX_FIFO" 2>/dev/null 9>&- &
+    FX_PID=$!
+    timeout 2 head -n1 "$FX_FIFO" >/dev/null   # wait until the overlay is on screen
+    rm -f "$FX_FIFO"
+  fi
   printf 'wallpaper {\n  monitor =\n  path = %s\n  fit_mode = cover\n}\nsplash = false\n' "$OUT" > "$STATE/hyprpaper.conf"
   if pgrep -x hyprpaper >/dev/null; then
     hyprctl hyprpaper wallpaper "$NAME,$OUT,cover" >/dev/null
@@ -39,7 +50,9 @@ PY
     setsid hyprpaper -c "$STATE/hyprpaper.conf" >/dev/null 2>&1 9>&- &
     sleep 0.6
   fi
-  rm -f "$CACHE/current-$([ $N = a ] && echo b || echo a).jpg"   # keep only the live one
+  [ -n "$FX_PID" ] && kill -USR1 "$FX_PID" 2>/dev/null
+  # the old frame is still needed by the overlay until it finishes; clean up afterwards
+  ( [ -n "$FX_PID" ] && while kill -0 "$FX_PID" 2>/dev/null; do sleep 0.2; done; rm -f "$CACHE/current-$([ $N = a ] && echo b || echo a).jpg" ) >/dev/null 2>&1 9>&- &
   SRC="$OUT"; echo "$IN" > "$STATE/last-still"
 else
   # Video: hyprpaper has no unload verb in 0.8.5; stopping it frees its texture.

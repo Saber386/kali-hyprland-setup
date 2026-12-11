@@ -1,0 +1,319 @@
+#!/usr/bin/env python3
+"""Wi-Fi / Bluetooth orbit card for Waybar (GTK3 + gtk-layer-shell + cairo).
+
+  net-popup wifi | bluetooth      (same one again toggles it closed; the other one replaces it)
+
+A glowing core ring in the middle (connected network / Bluetooth), chips orbiting it joined by
+curved lines, a Wi-Fi | Bluetooth switch and a power button at the bottom.
+Click a chip to connect/disconnect. Esc or click-away closes.
+"""
+import json, math, os, re, signal, subprocess, sys, threading
+import gi
+gi.require_version("Gtk", "3.0"); gi.require_version("Gdk", "3.0"); gi.require_version("GtkLayerShell", "0.1")
+gi.require_version("Pango", "1.0"); gi.require_version("PangoCairo", "1.0")
+from gi.repository import Gtk, Gdk, GLib, GtkLayerShell, Pango, PangoCairo
+import cairo
+
+RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+PIDFILE, KINDFILE = f"{RUN}/net-popup.pid", f"{RUN}/net-popup.kind"
+W, H, R = 560, 480, 28
+CX, CY = W / 2, 200
+FONT = "JetBrainsMono Nerd Font"
+G = dict(wifi="\U000f05a9", wifi_off="\U000f05aa", bt="\U000f00af", bt_off="\U000f00b2", scan="\U000f0349", lock="\U000f033e",
+         power="\U000f0425", head="\U000f02cb", phone="\U000f011c", gen="\U000f00b1", sig="\U000f0928", net="\U000f05a9", open="\U000f033f")
+SLOTS = [235, 0, 150, 305, 40, 95, 195]          # angles (deg) of orbit positions
+
+
+def colors():
+    try:
+        p = json.load(open(os.path.expanduser("~/.cache/wallpal/colors.json")))["palette"]
+        h = lambda k: tuple(int(p[k][i:i+2], 16) / 255 for i in (1, 3, 5))
+        return h("background"), h("foreground"), h("accent"), h("surface")
+    except Exception:
+        return (0.04, 0.04, 0.07), (0.84, 0.85, 0.93), (0.3, 0.39, 1.0), (0.08, 0.09, 0.14)
+
+
+def sh(*cmd, timeout=8):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout
+    except Exception:
+        return ""
+
+
+def rr(cr, x, y, w, h, r):
+    r = min(r, w / 2, h / 2); cr.new_sub_path()
+    for cx, cy, a in ((x + w - r, y + r, -90), (x + w - r, y + h - r, 0), (x + r, y + h - r, 90), (x + r, y + r, 180)):
+        cr.arc(cx, cy, r, math.radians(a), math.radians(a + 90))
+    cr.close_path()
+
+
+class Card(Gtk.Window):
+    def __init__(self, mode):
+        super().__init__(title="Net Popup")
+        self.mode = mode; self.bg, self.fg, self.ac, self.sf = colors()
+        self.hover = None; self.hits = []; self.busy = ""; self.status = ""
+        self.wifi_on = "enabled" in sh("nmcli", "radio", "wifi")
+        self.bt_on = "Powered: yes" in sh("bluetoothctl", "show")
+        self.nets = []; self.devs = []; self.loading = True
+        self.set_app_paintable(True); self.set_visual(self.get_screen().get_rgba_visual())
+        GtkLayerShell.init_for_window(self); GtkLayerShell.set_namespace(self, "bar-popup")
+        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.TOP)
+        GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.EXCLUSIVE)
+        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.TOP, True); GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.RIGHT, True)
+        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.TOP, 56); GtkLayerShell.set_margin(self, GtkLayerShell.Edge.RIGHT, 14)
+        self.da = Gtk.DrawingArea(); self.da.set_size_request(W, H); self.add(self.da)
+        self.da.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
+        self.da.connect("draw", self.on_draw); self.da.connect("button-press-event", self.on_click)
+        self.da.connect("motion-notify-event", lambda w, e: self.set_hover(self.hit(e.x, e.y)))
+        self.da.connect("leave-notify-event", lambda *_: self.set_hover(None))
+        self.connect("key-press-event", lambda w, e: self.quit() if e.keyval == Gdk.KEY_Escape else None)
+        self.connect("focus-out-event", lambda *_: GLib.timeout_add(200, self.quit) and False)
+        self.pulse = 0.0; GLib.timeout_add(100, self.tick)
+        self.load()
+
+    def quit(self, *_): Gtk.main_quit(); return False
+
+    def tick(self):
+        if self.loading or self.busy:                 # animate only while something is happening
+            self.pulse += 0.3; self.da.queue_draw()
+        return True
+
+    def set_hover(self, h):
+        if h != self.hover: self.hover = h; self.da.queue_draw()
+
+    # ------------------------------------------------------------ data
+    def load(self):
+        self.loading = True; mode = self.mode
+        def work_wifi():
+            q = ("nmcli", "-t", "-f", "active,ssid,signal,security", "dev", "wifi", "list")
+            def parse(out):
+                seen, res = set(), []
+                for l in out.splitlines():
+                    p = re.split(r"(?<!\\):", l)
+                    if len(p) < 4 or not p[1] or p[1] in seen: continue
+                    seen.add(p[1]); res.append(dict(active=p[0] == "yes", ssid=p[1].replace("\\:", ":"), sig=int(p[2] or 0), sec=p[3]))
+                return sorted(res, key=lambda n: (not n["active"], -n["sig"]))
+            GLib.idle_add(self.set_nets, parse(sh(*q, "--rescan", "no")), False)
+            sh("nmcli", "dev", "wifi", "rescan", timeout=15)
+            GLib.idle_add(self.set_nets, parse(sh(*q, "--rescan", "no")), True)
+        def work_bt():
+            out = []
+            for l in sh("bluetoothctl", "devices", "Paired").splitlines():
+                p = l.split(" ", 2)
+                if len(p) < 3 or p[2].replace("-", ":") == p[1]: continue
+                info = sh("bluetoothctl", "info", p[1])
+                icon = re.search(r"Icon: (\S+)", info)
+                out.append(dict(mac=p[1], name=p[2], conn="Connected: yes" in info, icon=icon.group(1) if icon else ""))
+            GLib.idle_add(self.set_devs, sorted(out, key=lambda d: (not d["conn"], d["name"].lower())))
+        threading.Thread(target=work_wifi if mode == "wifi" else work_bt, daemon=True).start()
+
+    def set_nets(self, nets, final):
+        self.nets = nets; self.loading = not final; self.da.queue_draw()
+
+    def set_devs(self, devs):
+        self.devs = devs; self.loading = False; self.da.queue_draw()
+
+    # ------------------------------------------------------------ drawing helpers
+    def layout(self, cr, s, size, bold=True, width=None):
+        lay = PangoCairo.create_layout(cr); lay.set_font_description(Pango.FontDescription(f"{FONT} {'Bold ' if bold else ''}{size}"))
+        lay.set_text(s, -1)
+        if width: lay.set_width(int(width * Pango.SCALE)); lay.set_ellipsize(Pango.EllipsizeMode.END)
+        return lay
+
+    def text(self, cr, s, x, y, size, rgb, alpha=1.0, bold=True, width=None, align=1):
+        lay = self.layout(cr, s, size, bold, width); w, h = lay.get_pixel_size()
+        cr.set_source_rgba(*rgb, alpha); cr.move_to(x - (w / 2 if align == 1 else w if align == 2 else 0), y - h / 2); PangoCairo.show_layout(cr, lay)
+        return w, h
+
+    def chip(self, cr, name, cx, cy, glyph, label, on=False, accent=None, action=True):
+        lay = self.layout(cr, label, 9, True, 150); tw = lay.get_pixel_size()[0]
+        w = tw + (44 if glyph else 28); h = 38; x, y = cx - w / 2, cy - h / 2
+        hov = action and self.hover == name
+        rr(cr, x, y, w, h, 12)
+        if on: cr.set_source_rgba(*self.ac, 0.30 + 0.12 * hov)
+        else: cr.set_source_rgba(*self.fg, 0.07 + 0.07 * hov)
+        cr.fill()
+        rr(cr, x + 0.5, y + 0.5, w - 1, h - 1, 12); cr.set_source_rgba(*(self.ac if on else self.fg), 0.28 if on else 0.08); cr.set_line_width(1); cr.stroke()
+        tx = x + 14
+        if glyph:
+            self.text(cr, glyph, x + 22, cy, 12, self.ac if not on else self.fg, 1.0, align=1); tx = x + 38
+        cr.set_source_rgba(*self.fg, 0.95); cr.move_to(tx, cy - lay.get_pixel_size()[1] / 2); PangoCairo.show_layout(cr, lay)
+        if action: self.hits.append((name, x, y, w, h))
+        return (x, y, w, h)
+
+    def link(self, cr, tx, ty, on):
+        dx, dy = tx - CX, ty - CY; d = math.hypot(dx, dy) or 1; ux, uy = dx / d, dy / d
+        sx, sy = CX + ux * 80, CY + uy * 80
+        ex, ey = tx - ux * 18, ty - uy * 18
+        mx, my = (sx + ex) / 2 - uy * 16, (sy + ey) / 2 + ux * 16
+        g = cairo.LinearGradient(sx, sy, ex, ey); g.add_color_stop_rgba(0, *self.ac, 0.7 if on else 0.35); g.add_color_stop_rgba(1, *self.fg, 0.10)
+        cr.set_source(g); cr.set_line_width(2); cr.move_to(sx, sy); cr.curve_to(mx, my, mx, my, ex, ey); cr.stroke()
+
+    def slot(self, i, rx=196, ry=138):
+        a = math.radians(SLOTS[i % len(SLOTS)]); return CX + rx * math.cos(a), CY + ry * math.sin(a)
+
+    # ------------------------------------------------------------ main draw
+    def on_draw(self, da, cr):
+        self.hits = []; bg, fg, ac = self.bg, self.fg, self.ac
+        cr.set_operator(cairo.OPERATOR_SOURCE); cr.set_source_rgba(0, 0, 0, 0); cr.paint(); cr.set_operator(cairo.OPERATOR_OVER)
+        rr(cr, 0, 0, W, H, R); cr.set_source_rgba(*bg, 0.94); cr.fill_preserve(); cr.clip()
+        # soft backdrop disc
+        g = cairo.RadialGradient(CX, CY, 20, CX, CY, 250); g.add_color_stop_rgba(0, *ac, 0.13); g.add_color_stop_rgba(1, *ac, 0.0)
+        cr.set_source(g); cr.paint()
+        cr.new_sub_path(); cr.arc(CX, CY, 205, 0, 2 * math.pi); cr.set_source_rgba(*fg, 0.035); cr.set_line_width(1); cr.stroke()
+        rr(cr, 0.5, 0.5, W - 1, H - 1, R); cr.set_source_rgba(*ac, 0.25); cr.stroke()
+        wifi = self.mode == "wifi"; on = self.wifi_on if wifi else self.bt_on
+        active = next((n for n in self.nets if n["active"]), None) if wifi else next((d for d in self.devs if d["conn"]), None)
+        # satellites first (lines under the core)
+        sats = self.satellites(cr, wifi, on, active)
+        for (tx, ty, _) in sats: self.link(cr, tx, ty, active is not None)
+        for (tx, ty, draw) in sats: draw()
+        self.core(cr, wifi, on, active)
+        self.bottom(cr, wifi, on)
+        return False
+
+    def core(self, cr, wifi, on, active):
+        ac, fg = self.ac, self.fg; lit = on and (active is not None or not wifi and on)
+        pr = 0.5 + 0.5 * math.sin(self.pulse)
+        # halo rings
+        for r, a in ((96 + 4 * pr, 0.10), (84, 0.18)):
+            cr.new_sub_path(); cr.arc(CX, CY, r, 0, 2 * math.pi); cr.set_source_rgba(*(ac if on else fg), a if on else 0.06); cr.set_line_width(2 if r < 90 else 8); cr.stroke()
+        cr.new_sub_path(); cr.arc(CX, CY, 66, 0, 2 * math.pi)
+        if wifi and active:
+            g = cairo.RadialGradient(CX - 20, CY - 24, 6, CX, CY, 66)
+            g.add_color_stop_rgba(0, min(1, ac[0] + .45), min(1, ac[1] + .45), min(1, ac[2] + .45), 1); g.add_color_stop_rgba(1, *ac, 1); cr.set_source(g)
+        else: cr.set_source_rgba(*fg, 0.07)
+        cr.fill()
+        if not wifi:
+            cr.new_sub_path(); cr.arc(CX, CY, 66, 0, 2 * math.pi); cr.set_source_rgba(*(ac if on else fg), 0.55 if on else 0.18); cr.set_line_width(3); cr.stroke()
+            cr.new_sub_path(); cr.arc(CX, CY, 46, 0, 2 * math.pi); cr.set_source_rgba(*(ac if on else fg), 0.35 if on else 0.12); cr.set_line_width(2); cr.stroke()
+        dark = (0.06, 0.07, 0.1) if (wifi and active) else None
+        icon = (G["wifi"] if on else G["wifi_off"]) if wifi else (G["bt"] if on else G["bt_off"])
+        col = dark or (fg if on else (*fg[:3],))
+        if wifi and active:
+            self.text(cr, icon, CX, CY - 22, 30, dark)
+            self.text(cr, active["ssid"], CX, CY + 14, 10.5, dark, width=108)
+            self.text(cr, "Connected", CX, CY + 33, 8, dark, 0.7)
+        elif wifi:
+            self.text(cr, icon, CX, CY - 14, 30, fg, 1.0 if on else 0.4)
+            self.text(cr, "Scanning…" if (on and self.loading) else ("Not connected" if on else "Wi-Fi off"), CX, CY + 28, 8.5, fg, 0.7)
+        else:
+            self.text(cr, icon, CX, CY - 4, 34, ac if on else fg, 1.0 if on else 0.4)
+            cap = "Off" if not on else (f"{sum(d['conn'] for d in self.devs)} connected" if any(d["conn"] for d in self.devs) else "On")
+            self.text(cr, cap, CX, CY + 44, 8.5, fg, 0.65)
+
+    def satellites(self, cr, wifi, on, active):
+        out = []; i = 0
+        def add(slot_i, name, glyph, label, lit=False, action=True):
+            x, y = self.slot(slot_i)
+            out.append((x, y, lambda n=name, g=glyph, l=label, o=lit, a=action, X=x, Y=y: self.chip(cr, n, X, Y, g, l, o, action=a)))
+        if wifi:
+            if on: add(0, "scan", G["scan"], "Scanning…" if self.loading else "Scan")
+            if active:
+                add(1, "info-sig", G["sig"], f"{active['sig']}%", action=False)
+                add(2, "info-sec", G["lock"] if active["sec"] else G["open"], (active["sec"].split()[0] if active["sec"] else "Open"), action=False)
+            others = [n for n in self.nets if not n["active"]][:4]
+            for k, n in enumerate(others): add(3 + k, f"net:{n['ssid']}", G["lock"] if n["sec"] else G["wifi"], f"{n['ssid'][:16]}  {n['sig']}%")
+        elif on:
+            add(0, "scan", G["scan"], "Scanning…" if self.busy == "scan" else "Scan")
+            for k, d in enumerate(self.devs[:6]):
+                glyph = G["head"] if ("head" in d["icon"] or "audio" in d["icon"]) else (G["phone"] if "phone" in d["icon"] else G["gen"])
+                add(1 + k, f"dev:{d['mac']}", glyph, d["name"][:18], lit=d["conn"])
+        return out
+
+    def bottom(self, cr, wifi, on):
+        ac, fg = self.ac, self.fg; x0, y0, w, h = W / 2 - 170, 410, 340, 44
+        rr(cr, x0, y0, w, h, 14); cr.set_source_rgba(*fg, 0.07); cr.fill()
+        for i, (nm, glyph, label) in enumerate((("wifi", G["wifi"], "Wi-fi"), ("bluetooth", G["bt"], "Bluetooth"))):
+            tx = x0 + i * 170; act = self.mode == nm
+            if act: rr(cr, tx, y0, 170, h, 14); cr.set_source_rgba(*ac, 1); cr.fill()
+            elif self.hover == "tab-" + nm: rr(cr, tx, y0, 170, h, 14); cr.set_source_rgba(*fg, 0.07); cr.fill()
+            col = (0.05, 0.06, 0.1) if act else fg
+            self.text(cr, glyph + "  " + label, tx + 85, y0 + h / 2, 10.5, col)
+            self.hits.append(("tab-" + nm, tx, y0, 170, h))
+        px, py = W - 24 - 40, y0 + 2
+        cr.new_sub_path(); cr.arc(px + 20, py + 20, 22, 0, 2 * math.pi)
+        cr.set_source_rgba(*(ac if on else fg), (1.0 if on else 0.12) + (0.1 if self.hover == "power" else 0)); cr.fill()
+        self.text(cr, G["power"], px + 20, py + 20, 15, (0.05, 0.06, 0.1) if on else fg)
+        self.hits.append(("power", px - 2, py - 2, 44, 44))
+
+    # ------------------------------------------------------------ input
+    def hit(self, x, y):
+        for n, hx, hy, hw, hh in self.hits:
+            if hx <= x <= hx + hw and hy <= y <= hy + hh: return n
+
+    def on_click(self, w, e):
+        h = self.hit(e.x, e.y)
+        if not h: return
+        if h.startswith("tab-"):
+            m = h[4:]
+            if m != self.mode: self.mode = m; self.nets = []; self.devs = []; self.load()
+        elif h == "power": self.toggle_power()
+        elif h == "scan":
+            if self.mode == "wifi": self.load()
+            else: self.bt_scan()
+        elif h.startswith("net:"): self.connect_wifi(h[4:])
+        elif h.startswith("dev:"): self.toggle_dev(h[4:])
+        self.da.queue_draw()
+
+    def toggle_power(self):
+        if self.mode == "wifi":
+            self.wifi_on = not self.wifi_on; sh("nmcli", "radio", "wifi", "on" if self.wifi_on else "off")
+            self.nets = []; (self.load() if self.wifi_on else None)
+        else:
+            self.bt_on = not self.bt_on; sh("bluetoothctl", "power", "on" if self.bt_on else "off")
+            self.devs = []; (self.load() if self.bt_on else None)
+
+    def bt_scan(self):
+        self.busy = "scan"
+        def work():
+            sh("bluetoothctl", "--timeout", "6", "scan", "on", timeout=10)
+            GLib.idle_add(lambda: (setattr(self, "busy", ""), self.load(), False)[2])
+        threading.Thread(target=work, daemon=True).start()
+
+    def toggle_dev(self, mac):
+        d = next((d for d in self.devs if d["mac"] == mac), None)
+        if not d: return
+        def work():
+            sh("bluetoothctl", "disconnect" if d["conn"] else "connect", mac, timeout=15)
+            GLib.idle_add(lambda: (self.load(), False)[1])
+        threading.Thread(target=work, daemon=True).start()
+
+    def connect_wifi(self, ssid):
+        def work():
+            out = sh("nmcli", "connection", "up", "id", ssid, timeout=20)
+            if "successfully" not in out:
+                n = next((n for n in self.nets if n["ssid"] == ssid), None)
+                if n and n["sec"]:
+                    pw = sh("zenity", "--password", f"--title=Password for {ssid}", timeout=120).strip()
+                    if not pw: return
+                    sh("nmcli", "device", "wifi", "connect", ssid, "password", pw, timeout=25)
+                else:
+                    sh("nmcli", "device", "wifi", "connect", ssid, timeout=25)
+            GLib.idle_add(lambda: (self.load(), False)[1])
+        threading.Thread(target=work, daemon=True).start()
+
+
+def main():
+    kind = sys.argv[1] if len(sys.argv) > 1 else ""
+    kind = {"bt": "bluetooth"}.get(kind, kind)
+    if kind not in ("wifi", "bluetooth"): sys.exit(__doc__)
+    try:                                   # toggle / replace an open one
+        pid = int(open(PIDFILE).read()); os.kill(pid, 0)
+        same = open(KINDFILE).read().strip() == kind
+        os.kill(pid, signal.SIGTERM)
+        if same: return
+    except Exception: pass
+    open(PIDFILE, "w").write(str(os.getpid())); open(KINDFILE, "w").write(kind)
+    card = Card(kind)
+    signal.signal(signal.SIGTERM, lambda *_: GLib.idle_add(Gtk.main_quit))
+    card.show_all()
+    try: Gtk.main()
+    finally:
+        for f in (PIDFILE, KINDFILE):
+            try:
+                if f != PIDFILE or open(f).read().strip() == str(os.getpid()): os.remove(f)
+            except Exception: pass
+
+
+main()

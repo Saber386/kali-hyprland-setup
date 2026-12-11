@@ -51,7 +51,8 @@
             ]
         },
         "scroll-step": 2,
-        "on-click": "pavucontrol",
+        "on-click": "~/.local/bin/bar-popup volume",
+        "on-click-right": "pavucontrol",
         "tooltip-format": "{desc}"
     },
     "bluetooth": {
@@ -59,7 +60,8 @@
         "format-disabled": "󰂲",
         "format-connected": "󰂱",
         "tooltip-format": "{controller_alias}\n{status}",
-        "on-click": "blueman-manager",
+        "on-click": "~/.local/bin/net-popup bluetooth",
+        "on-click-right": "blueman-manager",
         "format-off": "󰂲",
         "tooltip-format-connected": "{device_alias}"
     },
@@ -68,7 +70,8 @@
         "format-ethernet": "󰈀",
         "format-disconnected": "󰤭",
         "tooltip-format": "{ifname}: {ipaddr}",
-        "on-click": "nm-connection-editor",
+        "on-click": "~/.local/bin/net-popup wifi",
+        "on-click-right": "nm-connection-editor",
         "tooltip-format-wifi": "{essid}  {signalStrength}%\n{ipaddr}"
     },
     "battery": {
@@ -79,6 +82,7 @@
         "format": "{icon} {capacity}%",
         "format-charging": "󰂄 {capacity}%",
         "format-plugged": "󰚥 {capacity}%",
+        "on-click": "~/.local/bin/bar-popup battery",
         "format-icons": [
             "󰁺",
             "󰁻",
@@ -95,7 +99,8 @@
     "clock": {
         "interval": 30,
         "format": "{:%a %d  ·  %H:%M}",
-        "tooltip-format": "<tt>{calendar}</tt>",
+        "on-click": "~/.local/bin/bar-popup calendar",
+        "tooltip": false,
         "calendar": {
             "mode": "month",
             "format": {

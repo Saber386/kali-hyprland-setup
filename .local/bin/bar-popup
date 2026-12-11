@@ -1,0 +1,384 @@
+#!/usr/bin/env python3
+"""Floating glass popouts for Waybar (GTK3 + gtk-layer-shell).
+
+  bar-popup <wifi|bluetooth|volume|calendar|battery>
+
+Run from a Waybar module's on-click. Same panel again toggles it closed; a
+different panel replaces the open one; click-away or Escape closes it.
+Colours come from Waybar's generated wallpal-colors.css (follows the wallpaper).
+"""
+import calendar, datetime, os, signal, subprocess, sys, threading
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("GtkLayerShell", "0.1")
+from gi.repository import Gtk, Gdk, GLib, GtkLayerShell
+
+RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+PIDFILE = f"{RUN}/bar-popup.pid"
+KINDFILE = f"{RUN}/bar-popup.kind"
+COLORS = os.path.expanduser("~/.config/waybar/wallpal-colors.css")
+PS = "/sys/class/power_supply"
+
+CSS = """
+window { background: transparent; }
+.card { background: alpha(@tip, 0.93); border: 1px solid alpha(@accent, 0.25);
+        border-radius: 22px; padding: 16px; color: @text;
+        font-family: "JetBrainsMono Nerd Font Propo", "JetBrainsMono Nerd Font";
+        font-size: 13px; font-weight: 600; }
+.title { font-size: 15px; font-weight: 800; }
+.sub { color: alpha(@text, 0.6); font-size: 11px; }
+.row { background: alpha(@text, 0.05); border-radius: 14px; padding: 8px 12px;
+       border: none; box-shadow: none; }
+.row:hover { background: alpha(@accent, 0.18); }
+.row.active { background: alpha(@accent, 0.30); }
+.pill { background: alpha(@text, 0.08); border-radius: 14px; padding: 4px 12px;
+        border: none; box-shadow: none; }
+.pill:hover { background: alpha(@accent, 0.25); }
+.pill.on { background: @accent; color: @on-accent; }
+.big { font-size: 34px; font-weight: 800; }
+.dim { color: alpha(@text, 0.35); }
+.today { background: @accent; color: @on-accent; border-radius: 10px; }
+scale trough { background: alpha(@text, 0.12); border-radius: 8px; min-height: 8px; }
+scale highlight { background: @accent; border-radius: 8px; }
+scale slider { background: @text; border-radius: 10px; min-width: 18px; min-height: 18px;
+               margin: -6px; }
+levelbar trough { background: alpha(@text, 0.12); border-radius: 8px; min-height: 10px; }
+levelbar block.filled { background: @accent; border-radius: 8px; }
+scrolledwindow { background: transparent; }
+"""
+
+
+def sh(*cmd, timeout=6):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout
+    except Exception:
+        return ""
+
+
+def bg(fn, then):
+    """Run fn in a thread, deliver result to `then` on the GTK thread."""
+    def work():
+        r = fn()
+        GLib.idle_add(lambda: (then(r), False)[1])
+    threading.Thread(target=work, daemon=True).start()
+
+
+def label(text, cls=None, xalign=0.0):
+    l = Gtk.Label(label=text, xalign=xalign)
+    if cls:
+        l.get_style_context().add_class(cls)
+    return l
+
+
+def button(text, cls, cb):
+    b = Gtk.Button(label=text)
+    b.set_relief(Gtk.ReliefStyle.NONE)
+    for c in cls.split():
+        b.get_style_context().add_class(c)
+    if cb:
+        b.connect("clicked", cb)
+    return b
+
+
+def scroller(box, height):
+    sw = Gtk.ScrolledWindow()
+    sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    sw.set_propagate_natural_height(True)
+    sw.set_max_content_height(height)
+    sw.add(box)
+    return sw
+
+
+def header(title, sub=None, right=None):
+    h = Gtk.Box(spacing=8)
+    v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    v.pack_start(label(title, "title"), False, False, 0)
+    if sub:
+        v.pack_start(label(sub, "sub"), False, False, 0)
+    h.pack_start(v, True, True, 0)
+    if right:
+        h.pack_end(right, False, False, 0)
+    return h
+
+
+# ---------------------------------------------------------------- panels
+def panel_wifi(card, close):
+    sw = Gtk.Switch(); sw.set_valign(Gtk.Align.CENTER)
+    sw.set_active("enabled" in sh("nmcli", "radio", "wifi"))
+    sw.connect("state-set", lambda s, st: sh("nmcli", "radio", "wifi", "on" if st else "off") and False)
+    card.pack_start(header("Wi-Fi", "Scanning…", sw), False, False, 0)
+    sub = card.get_children()[0].get_children()[0].get_children()[1]
+    lst = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    card.pack_start(scroller(lst, 280), False, False, 10)
+
+    def fill(out):
+        for c in lst.get_children():
+            lst.remove(c)
+        seen = set()
+        rows = [l.split(":") for l in out.splitlines()]
+        # nmcli -t escapes ':' in ssid as '\:' - rejoin conservatively
+        for r in rows:
+            if len(r) < 4 or not r[1] or r[1] in seen:
+                continue
+            seen.add(r[1])
+            act, ssid, sig, sec = r[0], r[1], r[2], ":".join(r[3:])
+            row = Gtk.Button(); row.set_relief(Gtk.ReliefStyle.NONE)
+            ctx = row.get_style_context(); ctx.add_class("row")
+            if act == "yes":
+                ctx.add_class("active")
+            b = Gtk.Box(spacing=10)
+            b.pack_start(label("󰖩"), False, False, 0)
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            v.pack_start(label(ssid), False, False, 0)
+            v.pack_start(label(("Connected · " if act == "yes" else "") + (sec or "Open"), "sub"), False, False, 0)
+            b.pack_start(v, True, True, 0)
+            b.pack_end(label(f"{sig}%", "sub"), False, False, 0)
+            row.add(b)
+            row.connect("clicked", lambda _b, s=ssid, a=act: connect(s, a))
+            lst.pack_start(row, False, False, 0)
+        sub.set_text(f"{len(seen)} networks")
+        lst.show_all()
+
+    def connect(ssid, act):
+        if act == "yes":
+            sh("nmcli", "connection", "down", "id", ssid)
+        else:
+            out = sh("nmcli", "device", "wifi", "connect", ssid, timeout=20)
+            if "successfully" not in out:  # unknown password: hand over to the editor
+                subprocess.Popen(["nm-connection-editor"])
+        close()
+
+    q = ("nmcli", "-t", "-f", "active,ssid,signal,security", "dev", "wifi", "list")
+    bg(lambda: sh(*q, "--rescan", "no"), fill)                       # cached: instant
+    bg(lambda: (sh("nmcli", "dev", "wifi", "rescan", timeout=15), sh(*q, "--rescan", "no"))[1], fill)  # fresh
+    card.pack_end(button("Network settings", "pill", lambda *_: (subprocess.Popen(["nm-connection-editor"]), close())), False, False, 0)
+
+
+def panel_bluetooth(card, close):
+    powered = "Powered: yes" in sh("bluetoothctl", "show")
+    sw = Gtk.Switch(); sw.set_valign(Gtk.Align.CENTER); sw.set_active(powered)
+    sw.connect("state-set", lambda s, st: sh("bluetoothctl", "power", "on" if st else "off") and False)
+    card.pack_start(header("Bluetooth", "Paired devices", sw), False, False, 0)
+    lst = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    card.pack_start(scroller(lst, 240), False, False, 10)
+
+    def fill(devs):
+        for mac, name, conn in devs:
+            row = Gtk.Button(); row.set_relief(Gtk.ReliefStyle.NONE)
+            ctx = row.get_style_context(); ctx.add_class("row")
+            if conn:
+                ctx.add_class("active")
+            b = Gtk.Box(spacing=10)
+            b.pack_start(label("󰂱" if conn else "󰂯"), False, False, 0)
+            b.pack_start(label(name), True, True, 0)
+            b.pack_end(label("Connected" if conn else "", "sub"), False, False, 0)
+            row.add(b)
+            row.connect("clicked", lambda _b, m=mac, c=conn: (
+                subprocess.Popen(["bluetoothctl", "disconnect" if c else "connect", m],
+                                 stdout=subprocess.DEVNULL), close()))
+            lst.pack_start(row, False, False, 0)
+        if not devs:
+            lst.pack_start(label("No paired devices", "sub"), False, False, 0)
+        lst.show_all()
+
+    def load():
+        out = []
+        for l in sh("bluetoothctl", "devices", "Paired").splitlines() or sh("bluetoothctl", "devices").splitlines():
+            p = l.split(" ", 2)
+            if len(p) == 3:
+                out.append((p[1], p[2], "Connected: yes" in sh("bluetoothctl", "info", p[1])))
+        return out
+    bg(load, fill)
+    card.pack_end(button("Open Blueman", "pill", lambda *_: (subprocess.Popen(["blueman-manager"]), close())), False, False, 0)
+
+
+def panel_volume(card, close):
+    def vol():
+        o = sh("pactl", "get-sink-volume", "@DEFAULT_SINK@")
+        try:
+            return int(o.split("/")[1].strip().rstrip("%"))
+        except Exception:
+            return 0
+    muted = "yes" in sh("pactl", "get-sink-mute", "@DEFAULT_SINK@")
+    card.pack_start(header("Volume"), False, False, 0)
+    scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
+    scale.set_draw_value(True); scale.set_value_pos(Gtk.PositionType.RIGHT)
+    scale.set_value(vol())
+    scale.connect("value-changed", lambda s: subprocess.Popen(
+        ["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{int(s.get_value())}%"]))
+    card.pack_start(scale, False, False, 12)
+    mute = button("Muted" if muted else "Mute", "pill on" if muted else "pill", None)
+    def tog(b):
+        sh("pactl", "set-sink-mute", "@DEFAULT_SINK@", "toggle")
+        m = "yes" in sh("pactl", "get-sink-mute", "@DEFAULT_SINK@")
+        b.set_label("Muted" if m else "Mute")
+        ctx = b.get_style_context()
+        (ctx.add_class if m else ctx.remove_class)("on")
+    mute.connect("clicked", tog)
+    card.pack_start(mute, False, False, 0)
+    card.pack_start(label("Output", "sub"), False, False, 6)
+    lst = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    card.pack_start(lst, False, False, 0)
+    default = sh("pactl", "get-default-sink").strip()
+    import json
+    try:
+        sinks = json.loads(sh("pactl", "-f", "json", "list", "sinks"))
+    except Exception:
+        sinks = []
+    for sk in sinks:
+        name = sk.get("name", "")
+        desc = sk.get("description") or name
+        row = Gtk.Button(); row.set_relief(Gtk.ReliefStyle.NONE)
+        ctx = row.get_style_context(); ctx.add_class("row")
+        if name == default:
+            ctx.add_class("active")
+        row.add(label("󰓃  " + desc[:40]))
+        row.connect("clicked", lambda _b, n=name: (sh("pactl", "set-default-sink", n), close()))
+        lst.pack_start(row, False, False, 0)
+    card.pack_end(button("Open mixer", "pill", lambda *_: (subprocess.Popen(["pavucontrol"]), close())), False, False, 0)
+
+
+def panel_calendar(card, close):
+    today = datetime.date.today()
+    state = {"y": today.year, "m": today.month}
+    now = datetime.datetime.now()
+    card.pack_start(label(now.strftime("%H:%M"), "big"), False, False, 0)
+    card.pack_start(label(now.strftime("%A, %d %B %Y"), "sub"), False, False, 6)
+    nav = Gtk.Box(spacing=6)
+    title = label("", "title", 0.5)
+    nav.pack_start(button("‹", "pill", lambda *_: step(-1)), False, False, 0)
+    nav.pack_start(title, True, True, 0)
+    nav.pack_end(button("›", "pill", lambda *_: step(1)), False, False, 0)
+    card.pack_start(nav, False, False, 8)
+    grid = Gtk.Grid(column_homogeneous=True, row_spacing=4, column_spacing=4)
+    card.pack_start(grid, False, False, 0)
+
+    def draw():
+        for c in grid.get_children():
+            grid.remove(c)
+        title.set_text(datetime.date(state["y"], state["m"], 1).strftime("%B %Y"))
+        for i, d in enumerate("Mo Tu We Th Fr Sa Su".split()):
+            grid.attach(label(d, "sub", 0.5), i, 0, 1, 1)
+        for r, wk in enumerate(calendar.Calendar(0).monthdayscalendar(state["y"], state["m"]), 1):
+            for c, d in enumerate(wk):
+                if not d:
+                    continue
+                l = label(str(d), None, 0.5)
+                l.set_size_request(34, 30)
+                if (state["y"], state["m"], d) == (today.year, today.month, today.day):
+                    l.get_style_context().add_class("today")
+                grid.attach(l, c, r, 1, 1)
+        grid.show_all()
+
+    def step(n):
+        m = state["m"] + n
+        state["y"] += (m - 1) // 12
+        state["m"] = (m - 1) % 12 + 1
+        draw()
+    draw()
+
+
+def panel_battery(card, close):
+    def rd(p, d=""):
+        try:
+            return open(p).read().strip()
+        except Exception:
+            return d
+    bat = next((f"{PS}/{n}" for n in sorted(os.listdir(PS)) if rd(f"{PS}/{n}/type") == "Battery"), None)
+    cap = int(rd(f"{bat}/capacity", "0")) if bat else 0
+    status = rd(f"{bat}/status", "Unknown") if bat else "No battery"
+    card.pack_start(label(f"{cap}%", "big"), False, False, 0)
+    card.pack_start(label(status, "sub"), False, False, 4)
+    lb = Gtk.LevelBar(); lb.set_min_value(0); lb.set_max_value(100); lb.set_value(cap)
+    card.pack_start(lb, False, False, 10)
+    try:
+        w = int(rd(f"{bat}/power_now", "0")) / 1e6
+        e = int(rd(f"{bat}/energy_now", "0")) / 1e6
+        f = int(rd(f"{bat}/energy_full", "0")) / 1e6
+        if w > 0.1:
+            hrs = (e / w) if status == "Discharging" else ((f - e) / w)
+            card.pack_start(label(f"{w:.1f} W · {int(hrs)}h {int(hrs % 1 * 60)}m "
+                                  f"{'left' if status == 'Discharging' else 'to full'}", "sub"), False, False, 0)
+    except Exception:
+        pass
+    prof = sh("powerprofilesctl", "get").strip()
+    if prof:
+        card.pack_start(label("Power profile", "sub"), False, False, 8)
+        box = Gtk.Box(spacing=6)
+        for p in ("power-saver", "balanced", "performance"):
+            b = button(p.replace("power-", "").title(), "pill on" if p == prof else "pill", None)
+            def pick(_b, p=p):
+                sh("powerprofilesctl", "set", p); close()
+            b.connect("clicked", pick)
+            box.pack_start(b, True, True, 0)
+        card.pack_start(box, False, False, 0)
+
+
+PANELS = {"wifi": panel_wifi, "bluetooth": panel_bluetooth, "volume": panel_volume,
+          "calendar": panel_calendar, "battery": panel_battery}
+WIDTH = {"wifi": 340, "bluetooth": 320, "volume": 320, "calendar": 320, "battery": 280}
+
+
+# ---------------------------------------------------------------- main
+def toggle_existing(kind):
+    try:
+        pid = int(open(PIDFILE).read())
+        os.kill(pid, 0)
+    except Exception:
+        return False
+    same = open(KINDFILE).read().strip() == kind if os.path.exists(KINDFILE) else False
+    os.kill(pid, signal.SIGTERM)
+    return same  # same panel -> just closed; different -> open the new one
+
+
+def main():
+    kind = sys.argv[1] if len(sys.argv) > 1 else ""
+    if kind not in PANELS:
+        sys.exit(__doc__)
+    if toggle_existing(kind):
+        return
+    open(PIDFILE, "w").write(str(os.getpid()))
+    open(KINDFILE, "w").write(kind)
+
+    css = (open(COLORS).read() if os.path.exists(COLORS) else
+           "@define-color glassbg rgba(15,15,20,0.8);@define-color accent #4da3ff;"
+           "@define-color text #d5d8ed;@define-color on-accent #0a0b12;")
+    prov = Gtk.CssProvider(); prov.load_from_data((css + CSS).encode())
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov,
+                                             Gtk.STYLE_PROVIDER_PRIORITY_USER)
+    win = Gtk.Window(title="Bar Popup")
+    win.set_app_paintable(True)
+    win.set_visual(win.get_screen().get_rgba_visual())
+    GtkLayerShell.init_for_window(win)
+    GtkLayerShell.set_namespace(win, "bar-popup")
+    GtkLayerShell.set_layer(win, GtkLayerShell.Layer.TOP)
+    GtkLayerShell.set_keyboard_mode(win, GtkLayerShell.KeyboardMode.EXCLUSIVE)
+    GtkLayerShell.set_anchor(win, GtkLayerShell.Edge.TOP, True)
+    GtkLayerShell.set_anchor(win, GtkLayerShell.Edge.RIGHT, True)
+    GtkLayerShell.set_margin(win, GtkLayerShell.Edge.TOP, 56)
+    GtkLayerShell.set_margin(win, GtkLayerShell.Edge.RIGHT, 14)
+
+    card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    card.get_style_context().add_class("card")
+    card.set_size_request(WIDTH[kind], -1)
+    win.add(card)
+
+    quit_ = lambda *_: Gtk.main_quit()
+    PANELS[kind](card, quit_)
+    win.connect("key-press-event", lambda w, e: quit_() if e.keyval == Gdk.KEY_Escape else None)
+    # click-away: focus leaves the layer surface (small delay avoids the initial focus flicker)
+    win.connect("focus-out-event", lambda *_: GLib.timeout_add(150, quit_) and False)
+    signal.signal(signal.SIGTERM, lambda *_: GLib.idle_add(Gtk.main_quit))
+    win.show_all()
+    try:
+        Gtk.main()
+    finally:
+        for f in (PIDFILE, KINDFILE):
+            try:
+                if f != PIDFILE or open(f).read().strip() == str(os.getpid()):
+                    os.remove(f)
+            except Exception:
+                pass
+
+
+main()

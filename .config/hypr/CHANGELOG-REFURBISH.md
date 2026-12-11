@@ -73,3 +73,47 @@ None removed. wofi is still installed because `hyprland.fallback.conf` (the reco
 
 Tested: region and full-screen capture put an `image/png` on the clipboard of the right size and appear in history. Not tested by hand: clicking an item in the picker (the index->entry lookup was verified without the UI).
 Files: `modules/keybinds.lua`, `modules/autostart.lua`, `~/.local/bin/{screenshot,rofi-clip}`.
+
+## Waybar watchdog + battery popup
+
+- `~/.local/bin/waybar-watchdog` (autostarted, single instance via flock) restarts Waybar if it crashes; waits 2 s so the theme switcher's own restart is not raced.
+- `~/.local/bin/battery-popup` (autostarted): GTK3 layer-shell card for charger plugged/unplugged, low (20/10/5%) and full events. Preview with `battery-popup test <charging|plugged|full|battery|low|critical> [pct]`.
+- Wired in `modules/autostart.lua`. Palette regenerated from the current wallpaper (`modules/colors.lua`, `hyprlock-colors.conf`).
+
+## Serpantinum trial (evaluated, not adopted)
+
+Tried the Serpantinum Quickshell desktop shell in a sandbox (`~/trial`, isolated XDG dirs, telemetry/auto-update off). Looked good, but: ~578 MB RSS and ~9% CPU vs Waybar+swaync; its own wallpaper layer stacks on hyprpaper (the bug fixed earlier); it duplicates the launcher, media card, lock and theming already built. Decision: keep Waybar + swaync. `~/trial/stop-trial.sh` restores them; `SUPER+CTRL+SHIFT+R` runs it. The trial folder is kept for borrowing ideas (floating bar, dock).
+
+## Waybar popouts (`~/.local/bin/bar-popup`)
+
+Borrowed from the Serpantinum trial without its RAM cost. Clicking a Waybar module opens a floating glass card under the bar (GTK3 + layer-shell, spawn on click, exits on close, 0 idle cost):
+
+| Module | Left click | Right click |
+|---|---|---|
+| network | Wi-Fi list (cached instantly, fresh scan after), toggle, click to connect/disconnect | nm-connection-editor |
+| bluetooth | paired devices, toggle, click to connect/disconnect | blueman-manager |
+| pulseaudio | volume slider, mute, output picker | pavucontrol |
+| clock | time + month calendar with prev/next | |
+| battery | %, W draw, time left, power profile | |
+| mpris | existing media card | |
+
+Same module again toggles it closed; a different one replaces it; click-away or Esc closes. Colours come from `wallpal-colors.css` (follow the wallpaper). Layer rule `bar-popup` in `modules/rules.lua` (blur + popin). Waybar `config` on-click entries changed.
+
+## Media card v2 (SUPER+M): vinyl + lyrics
+
+Rebuilt `~/.config/media-popup/media.py` after the Serpantinum media popout (backup: `media.py.before-lyrics`). 480x440 cairo card, same toggle protocol and key.
+- **Top:** album art as a spinning vinyl (rotates only while playing) ringed by a radial equalizer; title, "By artist", chips (output device, "Via player"), plain progress bar with knob (click/drag to seek), prev / play-pause / next.
+- **Tabs:** *Lyrics* (LRCLIB synced lyrics, current line highlighted in the art's accent colour, smooth scroll, edge fade, click a line to seek) and *Equalizer* (32 bars). *Select a local file* picks a `.lrc` through zenity and caches it for that track.
+- **Data:** equalizer from `cava` (config `cava-card.conf`, stdout, started only while visible+playing, stopped on close); lyrics fetched in a thread and cached in `~/.cache/media-popup/lyrics/`. No lyrics service is contacted until the card opens; the track title/artist/album/duration are sent to lrclib.net.
+- **Cost:** 0 when closed (process exits). Open and playing: ~15% of one core (+~3% cava), ~90 MB. Cut from 26% by prerendering the vinyl and redrawing only changed regions.
+- Removed from the old card: shuffle and the local "like" heart (not in the new design).
+- Window rule `media-popup` size is now `480 440`.
+
+## Wi-Fi / Bluetooth orbit card (`~/.local/bin/net-popup`)
+
+Replaces the plain list popups for the network and bluetooth modules, in the style of the Serpantinum network popout (restyled in cairo, no QML). One card, two tabs:
+- **Wi-Fi:** glowing core with the connected network, chips joined by curved lines: Scan, signal %, security, and the 4 strongest other networks (click = connect; saved profiles first, otherwise a zenity password prompt).
+- **Bluetooth:** ring with the Bluetooth glyph, paired devices (unnamed MAC-only entries hidden) as chips; click = connect/disconnect; Scan runs a 6 s discovery.
+- Bottom: Wi-Fi | Bluetooth switch and a power button (turns the active radio on/off). Esc / click-away closes; same Waybar module toggles it.
+- Waybar: `network` and `bluetooth` left click -> `net-popup`; right click still opens nm-connection-editor / blueman. Volume, clock and battery keep `bar-popup`.
+- Idle cost ~0% CPU, ~67 MB (it redraws only on hover/click, or while scanning). Colours come from `~/.cache/wallpal/colors.json`. Layer namespace `bar-popup` (blur rule already covers it).

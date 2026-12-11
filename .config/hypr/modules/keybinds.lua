@@ -41,6 +41,10 @@ hl.bind(mainMod .. " + F4",
 hl.bind(mainMod .. " + F5",
     hl.dsp.exec_cmd("brightnessctl set 5%+"))
 
+-- Radios
+hl.bind(mainMod .. " + F6", hl.dsp.exec_cmd("~/.local/bin/radio-toggle wifi"))
+hl.bind(mainMod .. " + F7", hl.dsp.exec_cmd("~/.local/bin/radio-toggle bluetooth"))
+
 -- Screenshots
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd("~/.local/bin/screenshot region"))
 
@@ -56,6 +60,15 @@ hl.bind(mainMod .. " + SHIFT + W",
 hl.bind(mainMod .. " + SHIFT + B",
     hl.dsp.exec_cmd("blueman-manager"))
 
+-- Wi-Fi / Bluetooth orbit cards (same key again closes; the other one replaces it)
+hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("~/.local/bin/net-popup wifi"))
+hl.bind(mainMod .. " + G", hl.dsp.exec_cmd("~/.local/bin/net-popup bluetooth"))
+
+-- Wallpaper: next / previous / random (animated)
+hl.bind(mainMod .. " + ALT + RIGHT", hl.dsp.exec_cmd("~/.local/bin/wallpaper-cycle next"))
+hl.bind(mainMod .. " + ALT + LEFT", hl.dsp.exec_cmd("~/.local/bin/wallpaper-cycle prev"))
+hl.bind(mainMod .. " + ALT + R", hl.dsp.exec_cmd("~/.local/bin/wallpaper-cycle random"))
+
 -- Window switching
 hl.bind("ALT + TAB", hl.dsp.window.cycle_next())
 hl.bind("ALT + SHIFT + TAB", hl.dsp.window.cycle_next({ next = false }))
@@ -68,3 +81,6 @@ hl.bind(mainMod .. " + PERIOD", hl.dsp.exec_cmd("~/.local/bin/rofi-emoji"))   --
 -- Screenshots: all copy to the clipboard too, so Ctrl+V pastes immediately
 hl.bind("PRINT", hl.dsp.exec_cmd("~/.local/bin/screenshot full"))                          -- whole screen
 hl.bind(mainMod .. " + ALT + S", hl.dsp.exec_cmd("~/.local/bin/screenshot annotate"))   -- region -> swappy
+
+-- Serpantinum trial: panic/restore (stops trial, brings back Waybar + notifications)
+hl.bind(mainMod .. " + CTRL + SHIFT + R", hl.dsp.exec_cmd("~/trial/stop-trial.sh"))

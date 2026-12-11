@@ -1,0 +1,12 @@
+#!/bin/sh
+# Usage: radio-toggle wifi|bluetooth
+case "$1" in
+  wifi)
+    if [ "$(nmcli radio wifi)" = "enabled" ]; then nmcli radio wifi off; msg="Wi-Fi: OFF"
+    else rfkill unblock wlan; nmcli radio wifi on; msg="Wi-Fi: ON"; fi ;;
+  bluetooth)
+    if rfkill list bluetooth | grep -q "Soft blocked: yes"; then rfkill unblock bluetooth; msg="Bluetooth: ON"
+    else rfkill block bluetooth; msg="Bluetooth: OFF"; fi ;;
+  *) echo "usage: $0 wifi|bluetooth" >&2; exit 1 ;;
+esac
+notify-send -t 1500 -h string:x-canonical-private-synchronous:radio "$msg"
