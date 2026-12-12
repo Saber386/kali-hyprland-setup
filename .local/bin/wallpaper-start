@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Start the wallpaper at login: wait for the compositor, launch, verify, retry. Log: ~/.cache/wallpaper/start.log
+LOG="$HOME/.cache/wallpaper/start.log"; mkdir -p "$(dirname "$LOG")"; exec >>"$LOG" 2>&1
+echo "== $(date) start"
+M=$(cat ~/.config/wallpal/mode 2>/dev/null || echo still)
+if [ "$M" = video ]; then exec ~/.local/bin/wallpaper-set "$(cat ~/.config/wallpal/last-video)"; fi
+for i in $(seq 1 30); do hyprctl monitors 2>/dev/null | grep -q Monitor && break; sleep 0.5; done
+for try in 1 2 3 4 5 6; do
+  pgrep -u "$UID" -x hyprpaper >/dev/null || { setsid hyprpaper -c ~/.config/wallpal/hyprpaper.conf >>"$LOG" 2>&1 & }
+  for i in $(seq 1 20); do   # poll for up to 2s, exit as soon as it is showing
+    if hyprctl hyprpaper listactive 2>/dev/null | grep -q '/'; then echo "ok on try $try ($(date +%T.%N))"; exit 0; fi
+    sleep 0.1
+  done
+  echo "try $try: no wallpaper active, restarting"; pkill -u "$UID" -x hyprpaper; sleep 1
+done
+echo "FAILED"; notify-send -u critical "Wallpaper" "hyprpaper failed to start, see $LOG"
