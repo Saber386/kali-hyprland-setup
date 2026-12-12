@@ -19,5 +19,5 @@ Wallpapers and personal files are intentionally not included.
 ## My Corner
 A private, passphrase-protected space on my desktop for clearing my head. It is mine alone, so its code is not included in this repo.
 
-- **What it does:** a vent pad with mood tracking, past entries, a to-do list, wins and gratitude, guided box breathing and a focus timer.
+- **What it does:** a vent pad with mood tracking, past entries, a to-do list, wins and gratitude, ongoing secret projects, cybersecurity notes and other security-related work.
 - **How it works:** a keyboard shortcut opens it and a passphrase unlocks it. Everything saved is encrypted and stays on the local machine, and it locks itself after 3 minutes of inactivity.
