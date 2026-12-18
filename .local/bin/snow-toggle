@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# snow-toggle [on|off|up|down|<1-5>]  - live snow overlay (quickshell config "snow")
+LVF="$HOME/.config/quickshell/snow/level"
+lvl=$(cat "$LVF" 2>/dev/null); [[ "$lvl" =~ ^[1-5]$ ]] || lvl=3
+running() { pgrep -f "[q]s -c snow" >/dev/null; }
+start() { export SNOW_LEVEL=$lvl QSG_RHI_BACKEND=vulkan; setsid qs -c snow >/dev/null 2>&1 & }
+stop()  { pkill -f "qs -c snow"; for _ in $(seq 20); do running || break; sleep 0.1; done; }
+case "${1:-toggle}" in
+  on)   running || start ;;
+  off)  stop ;;
+  up|down|[1-5])
+        case $1 in up) ((lvl<5)) && ((lvl++));; down) ((lvl>1)) && ((lvl--));; *) lvl=$1;; esac
+        echo "$lvl" > "$LVF"; stop; start
+        notify-send -t 1200 -h string:x-canonical-private-synchronous:snow "❄ Snow intensity" "Level $lvl / 5  $(printf '●%.0s' $(seq $lvl))$(printf '○%.0s' $(seq $((5-lvl))))" ;;
+  *)    if running; then stop; else start; fi ;;
+esac

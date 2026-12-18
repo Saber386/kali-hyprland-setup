@@ -84,3 +84,6 @@ hl.bind(mainMod .. " + ALT + S", hl.dsp.exec_cmd("~/.local/bin/screenshot annota
 
 -- Serpantinum trial: panic/restore (stops trial, brings back Waybar + notifications)
 hl.bind(mainMod .. " + CTRL + SHIFT + R", hl.dsp.exec_cmd("~/trial/stop-trial.sh"))
+hl.bind(mainMod .. " + ALT + N", hl.dsp.exec_cmd("~/.local/bin/snow-toggle"))   -- toggle live snow overlay
+hl.bind(mainMod .. " + ALT + EQUAL", hl.dsp.exec_cmd("~/.local/bin/snow-toggle up"))     -- more snow
+hl.bind(mainMod .. " + ALT + MINUS", hl.dsp.exec_cmd("~/.local/bin/snow-toggle down"))   -- less snow

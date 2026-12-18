@@ -10,6 +10,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("wl-paste --type image --watch cliphist -max-items 100 store")
     -- Heavy / non-essential: delayed so the desktop appears first.
     hl.exec_cmd("sh -c 'sleep 3; ~/.local/bin/wallpaper-guard'")
+    hl.exec_cmd("sh -c 'sleep 4; ~/.local/bin/snow-toggle on'")
     hl.exec_cmd("sh -c 'sleep 3; ~/.local/bin/battery-popup'")
     hl.exec_cmd("sh -c 'sleep 4; pgrep -x nm-applet >/dev/null || nm-applet --indicator'")
     hl.exec_cmd("sh -c 'sleep 5; pgrep -f \"[b]lueman-applet\" >/dev/null || blueman-applet'")
