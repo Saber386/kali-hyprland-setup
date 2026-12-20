@@ -9,6 +9,7 @@ hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
 
 -- Custom features
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("~/.local/bin/media-popup-toggle"))
+hl.bind(mainMod .. " + U", hl.dsp.exec_cmd("~/.local/bin/ram-popup"))              -- RAM usage popup
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("~/.local/bin/waybar-theme-switcher"))
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("qs -p /home/saber/.config/quickshell/hyprquickpaper"))
 hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("~/.local/bin/rofi-clip"))

@@ -1,0 +1,418 @@
+#!/usr/bin/env python3
+"""Glass RAM monitor (GTK3 + gtk-layer-shell + cairo). Toggle: run again to close.
+
+  ram-popup            open / close
+Esc or click-away closes. Zero cost while closed (process exits).
+Colours follow Waybar's wallpal-colors.css (wallpaper palette).
+"""
+import collections, math, os, re, signal, threading
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("GtkLayerShell", "0.1")
+from gi.repository import Gtk, Gdk, GLib, GtkLayerShell
+import cairo, psutil
+
+RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+PIDFILE = f"{RUN}/ram-popup.pid"
+COLORS = os.path.expanduser("~/.config/waybar/wallpal-colors.css")
+FONT = "JetBrainsMono Nerd Font Propo"
+HIST = 60                      # seconds of history
+W = 400
+
+CSS = """
+window { background: transparent; }
+.card { background: alpha(@tip, 0.93); border: 1px solid alpha(@accent, 0.25);
+        border-radius: 22px; padding: 18px; color: @text;
+        font-family: "JetBrainsMono Nerd Font Propo", "JetBrainsMono Nerd Font";
+        font-size: 13px; font-weight: 600; }
+.title { font-size: 15px; font-weight: 800; }
+.sub { color: alpha(@text, 0.6); font-size: 11px; }
+.proc { font-size: 12px; }
+"""
+
+
+def hexrgb(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def load_colors():
+    pal = {"accent": "#4d63ff", "cyan": "#59ebd8", "text": "#d5d8ed", "red": "#eb596b",
+           "yellow": "#eb9059", "green": "#59eb90"}
+    css = ""
+    try:
+        css = open(COLORS).read()
+        for k, v in re.findall(r"@define-color\s+([\w-]+)\s+(#[0-9a-fA-F]{6})\s*;", css):
+            pal[k] = v
+    except OSError:
+        css = ("@define-color tip #0a0b12;@define-color accent #4d63ff;@define-color text #d5d8ed;"
+               "@define-color on-accent #0a0b12;")
+    return css, {k: hexrgb(v) for k, v in pal.items()}
+
+
+def human(b):
+    for u in ("B", "K", "M", "G", "T"):
+        if b < 1024 or u == "T":
+            return f"{b:.0f}{u}" if u in "BK" else (f"{b:.1f}{u}" if u == "G" else f"{b:.0f}{u}")
+        b /= 1024
+
+
+def mix(a, b, t):
+    return tuple(x + (y - x) * t for x, y in zip(a, b))
+
+
+class Monitor(Gtk.DrawingArea):
+    """Ring gauge + usage breakdown bar + live history graph, all cairo."""
+
+    H = 330
+
+    def __init__(self, pal):
+        super().__init__()
+        self.pal = pal
+        self.set_size_request(W - 38, self.H)
+        self.hist = collections.deque(maxlen=HIST)
+        self.shown = 0.0       # animated value for ring
+        self.target = 0.0
+        self.vm = psutil.virtual_memory()
+        self.sw = psutil.swap_memory()
+        self.connect("draw", self.on_draw)
+        self.sample()
+        self.shown = self.target
+        GLib.timeout_add(1000, self.sample)
+        GLib.timeout_add(16, self.tween)
+
+    def sample(self):
+        self.vm = psutil.virtual_memory()
+        self.sw = psutil.swap_memory()
+        if os.environ.get("RAM_FAKE"):   # testing aid: RAM_FAKE=90 ram-popup
+            f = float(os.environ["RAM_FAKE"])
+            self.vm = self.vm._replace(percent=f, available=int(self.vm.total * (1 - f / 100)))
+        self.target = self.vm.percent
+        self.hist.append(self.vm.percent)
+        return True
+
+    def tween(self):
+        d = self.target - self.shown
+        if abs(d) > 0.01:
+            self.shown += d * 0.12
+            self.queue_draw()
+        elif self.shown != self.target:
+            self.shown = self.target
+            self.queue_draw()
+        return True
+
+    def level_color(self, pct):
+        p = self.pal
+        if pct < 55:
+            return mix(p["accent"], p["cyan"], 0.35)
+        if pct < 75:
+            return mix(mix(p["accent"], p["cyan"], 0.35), p["yellow"], (pct - 55) / 20)
+        return mix(p["yellow"], p["red"], min(1, (pct - 75) / 20))
+
+    def on_draw(self, w, cr):
+        p, vm = self.pal, self.vm
+        width = w.get_allocated_width()
+        text, accent = p["text"], p["accent"]
+        col = self.level_color(self.shown)
+
+        # ---- ring gauge (left)
+        cx, cy, r, lw = 78, 78, 62, 12
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        cr.set_line_width(lw)
+        cr.set_source_rgba(*text, 0.10)
+        cr.arc(cx, cy, r, 0, 2 * math.pi); cr.stroke()
+        a0 = -math.pi / 2
+        a1 = a0 + 2 * math.pi * max(0.004, self.shown / 100)
+        g = cairo.LinearGradient(cx - r, cy - r, cx + r, cy + r)
+        g.add_color_stop_rgb(0, *mix(col, p["cyan"], 0.55)); g.add_color_stop_rgb(1, *col)
+        cr.set_source(g)
+        cr.arc(cx, cy, r, a0, a1); cr.stroke()
+        # soft glow
+        cr.set_line_width(lw + 8); cr.set_source_rgba(*col, 0.12)
+        cr.arc(cx, cy, r, a0, a1); cr.stroke()
+
+        def txt(s, x, y, size, alpha=1.0, weight=cairo.FONT_WEIGHT_BOLD, align="l", c=None):
+            cr.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, weight)
+            cr.set_font_size(size)
+            e = cr.text_extents(s)
+            if align == "c": x -= e.width / 2 + e.x_bearing
+            elif align == "r": x -= e.width + e.x_bearing
+            cr.set_source_rgba(*(c or text), alpha)
+            cr.move_to(x, y); cr.show_text(s)
+
+        txt(f"{self.shown:.0f}%", cx, cy + 10, 30, align="c")
+        txt("USED", cx, cy + 30, 10, 0.55, align="c")
+
+        # ---- numbers (right of ring)
+        x0 = 168
+        used = vm.total - vm.available
+        txt(human(used), x0, 52, 26)
+        txt(f"of {human(vm.total)} in use", x0, 72, 11, 0.6, cairo.FONT_WEIGHT_NORMAL)
+        txt("available", x0, 100, 10, 0.5, cairo.FONT_WEIGHT_NORMAL)
+        txt(human(vm.available), x0, 118, 15)
+        txt("swap", x0 + 98, 100, 10, 0.5, cairo.FONT_WEIGHT_NORMAL)
+        txt(f"{human(self.sw.used)} / {human(self.sw.total)}", x0 + 98, 118, 15)
+
+        # ---- breakdown bar: used | cache | free
+        by, bh = 168, 14
+        cache = getattr(vm, "buffers", 0) + getattr(vm, "cached", 0)
+        shared = getattr(vm, "shared", 0)
+        app = max(0, vm.total - vm.available - 0)
+        parts = [("Apps", app, col), ("Cache", min(cache, vm.available), p["cyan"]),
+                 ("Free", max(0, vm.total - app - min(cache, vm.available)), None)]
+        bx, bw = 0, width
+        self.rrect(cr, bx, by, bw, bh, 7)
+        cr.set_source_rgba(*text, 0.10); cr.fill()
+        cr.save(); self.rrect(cr, bx, by, bw, bh, 7); cr.clip()
+        x = bx
+        for name, val, c in parts[:2]:
+            seg = bw * val / vm.total
+            if seg > 0.5:
+                cr.set_source_rgb(*c); cr.rectangle(x, by, seg, bh); cr.fill()
+                cr.set_source_rgba(0, 0, 0, 0.35); cr.rectangle(x + seg - 1.5, by, 1.5, bh); cr.fill()
+            x += seg
+        cr.restore()
+        lx = 0
+        for name, val, c in parts:
+            c = c or text
+            cr.set_source_rgba(*c, 1 if name != "Free" else 0.35)
+            cr.arc(lx + 4, by + 29, 4, 0, 2 * math.pi); cr.fill()
+            s = f"{name} {human(val)}"
+            txt(s, lx + 14, by + 33, 11, 0.8, cairo.FONT_WEIGHT_NORMAL)
+            lx += 14 + len(s) * 7.4 + 12
+
+        # ---- history graph
+        gy, gh = 232, 80
+        txt("last 60 s", 0, gy - 8, 10, 0.5, cairo.FONT_WEIGHT_NORMAL)
+        txt(f"{max(self.hist):.0f}% peak", width, gy - 8, 10, 0.5, cairo.FONT_WEIGHT_NORMAL, "r")
+        self.rrect(cr, 0, gy, width, gh, 12)
+        cr.set_source_rgba(*text, 0.05); cr.fill()
+        cr.save(); self.rrect(cr, 0, gy, width, gh, 12); cr.clip()
+        cr.set_line_width(1)
+        for pc in (25, 50, 75):
+            yy = gy + gh - gh * pc / 100
+            cr.set_source_rgba(*text, 0.07); cr.move_to(0, yy); cr.line_to(width, yy); cr.stroke()
+        n = len(self.hist); off = HIST - n
+        pts = [(width * (off + i) / (HIST - 1), gy + gh - 4 - (gh - 8) * v / 100) for i, v in enumerate(self.hist)]
+        if n < 2: pts = [pts[0], (pts[0][0] + 1, pts[0][1])]
+        # smooth curve
+        def curve():
+            cr.move_to(*pts[0])
+            for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+                mx = (x1 + x2) / 2
+                cr.curve_to(mx, y1, mx, y2, x2, y2)
+        curve(); cr.line_to(pts[-1][0], gy + gh); cr.line_to(pts[0][0], gy + gh); cr.close_path()
+        fg = cairo.LinearGradient(0, gy, 0, gy + gh)
+        fg.add_color_stop_rgba(0, *col, 0.45); fg.add_color_stop_rgba(1, *col, 0.0)
+        cr.set_source(fg); cr.fill()
+        curve(); cr.set_line_width(2.2); cr.set_line_join(cairo.LINE_JOIN_ROUND)
+        cr.set_source_rgb(*col); cr.stroke()
+        cr.restore()
+        ex, ey = pts[-1]
+        cr.set_source_rgba(*col, 0.35); cr.arc(ex - 2, ey, 6, 0, 2 * math.pi); cr.fill()
+        cr.set_source_rgb(*col); cr.arc(ex - 2, ey, 3, 0, 2 * math.pi); cr.fill()
+
+    @staticmethod
+    def rrect(cr, x, y, w, h, r):
+        cr.new_sub_path()
+        cr.arc(x + w - r, y + r, r, -math.pi / 2, 0)
+        cr.arc(x + w - r, y + h - r, r, 0, math.pi / 2)
+        cr.arc(x + r, y + h - r, r, math.pi / 2, math.pi)
+        cr.arc(x + r, y + r, r, math.pi, 3 * math.pi / 2)
+        cr.close_path()
+
+
+SYSTEM = {"Hyprland", "systemd", "Xwayland", "waybar", "pipewire", "wireplumber", "qs", "dbus-daemon",
+          "NetworkManager", "python3", "swaync", "kitty", "Xorg", "gnome-shell", "sddm", "login"}
+
+
+def level(vm, sw):
+    """(name, colour-key, headline) from RAM pressure; heavy swap bumps it up one notch."""
+    pct = vm.percent
+    swap_hot = sw.total and sw.used / sw.total > 0.25
+    if pct >= 85 or (pct >= 70 and swap_hot): return ("CRITICAL", "red")
+    if pct >= 70: return ("HIGH", "orange")
+    if pct >= 50: return ("MODERATE", "yellow")
+    return ("NORMAL", "green")
+
+
+class Remark(Gtk.DrawingArea):
+    """Status badge + plain-language advice that names the app to close."""
+    H = 88
+
+    def __init__(self, pal, mon, procs):
+        super().__init__()
+        self.pal, self.mon, self.procs = pal, mon, procs
+        self.set_size_request(W - 38, self.H)
+        self.connect("draw", self.on_draw)
+        GLib.timeout_add(1000, lambda: (self.queue_draw(), True)[1])
+
+    def advice(self, lvl, vm, sw):
+        cand = next(((n, v[0]) for n, v in self.procs.rows if n not in SYSTEM), None)
+        app = f"{cand[0]} ({human(cand[1])})" if cand else None
+        swapping = sw.total and sw.used / sw.total > 0.25
+        if lvl == "NORMAL":
+            return "Memory is healthy.", "Nothing to do."
+        if lvl == "MODERATE":
+            return "Plenty of headroom left.", (f"Keep an eye on {app}." if app else "Keep an eye on big apps.")
+        if lvl == "HIGH":
+            return "Memory is getting tight.", (f"Consider closing {app}." if app else "Consider closing unused apps.")
+        extra = "Swapping to disk, so expect slowdowns. " if swapping else ""
+        return ("Swapping to disk, so expect slowdowns." if swapping else "Running out of memory!"), (f"Close {app} now." if app else "Close some apps now.")
+
+    def on_draw(self, w, cr):
+        p = self.pal; vm, sw = self.mon.vm, self.mon.sw
+        width = w.get_allocated_width()
+        lvl, ck = level(vm, sw)
+        c = mix(p["yellow"], p["red"], 0.5) if ck == "orange" else p[ck]
+        Monitor.rrect(cr, 0, 0, width, self.H, 14)
+        cr.set_source_rgba(*c, 0.13); cr.fill()
+        Monitor.rrect(cr, 0.5, 0.5, width - 1, self.H - 1, 14)
+        cr.set_source_rgba(*c, 0.40); cr.set_line_width(1); cr.stroke()
+        # badge
+        cr.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        cr.set_font_size(11)
+        label = f"{lvl} USAGE"; e = cr.text_extents(label); bw = e.width + 22
+        Monitor.rrect(cr, 12, 11, bw, 22, 11); cr.set_source_rgb(*c); cr.fill()
+        cr.set_source_rgb(*p["tip"] if "tip" in p else (0.04, 0.04, 0.07))
+        cr.move_to(12 + 11 - e.x_bearing, 26); cr.show_text(label)
+        # advice: status line + action line (bold, names the app)
+        head, tail = self.advice(lvl, vm, sw)
+        cr.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
+        cr.set_font_size(11); cr.set_source_rgba(*p["text"], 0.75)
+        cr.move_to(14, 52); cr.show_text(head)
+        cr.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        cr.set_font_size(12); cr.set_source_rgb(*mix(c, p["text"], 0.35))
+        cr.move_to(14, 72); cr.show_text(tail)
+        # right side of badge row: how much is left
+        cr.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
+        cr.set_font_size(10); r = f"{human(vm.available)} free of {human(vm.total)}"
+        e = cr.text_extents(r); cr.set_source_rgba(*p["text"], 0.55)
+        cr.move_to(width - 14 - e.width - e.x_bearing, 26); cr.show_text(r)
+
+
+class Procs(Gtk.DrawingArea):
+    """Top memory consumers, grouped by program name."""
+    ROWS, RH = 6, 28
+
+    def __init__(self, pal, total):
+        super().__init__()
+        self.pal, self.total, self.rows = pal, total, []
+        self.set_size_request(W - 38, self.ROWS * self.RH)
+        self.connect("draw", self.on_draw)
+        self.refresh()
+        GLib.timeout_add(2500, self.refresh)
+
+    def refresh(self):
+        def work():
+            groups = collections.defaultdict(lambda: [0, 0])
+            for pr in psutil.process_iter(["name", "memory_info"]):
+                try:
+                    mi = pr.info["memory_info"]
+                    if not mi: continue
+                    g = groups[pr.info["name"] or "?"]
+                    g[0] += mi.rss; g[1] += 1
+                except (psutil.Error, OSError):
+                    pass
+            top = sorted(groups.items(), key=lambda kv: -kv[1][0])[: self.ROWS]
+            GLib.idle_add(self.set_rows, top)
+        threading.Thread(target=work, daemon=True).start()
+        return True
+
+    def set_rows(self, rows):
+        self.rows = rows; self.queue_draw(); return False
+
+    def on_draw(self, w, cr):
+        p = self.pal; text, accent = p["text"], p["accent"]
+        width = w.get_allocated_width()
+        top = self.rows[0][1][0] if self.rows else 1
+        cr.select_font_face(FONT, cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+        cr.set_font_size(12)
+        for i, (name, (rss, n)) in enumerate(self.rows):
+            y = i * self.RH
+            # background fill bar proportional to share of the largest
+            frac = rss / top
+            Monitor.rrect(cr, 0, y + 2, width, self.RH - 4, 9)
+            cr.set_source_rgba(*text, 0.05); cr.fill()
+            cr.save(); Monitor.rrect(cr, 0, y + 2, width, self.RH - 4, 9); cr.clip()
+            g = cairo.LinearGradient(0, 0, width, 0)
+            g.add_color_stop_rgba(0, *accent, 0.38); g.add_color_stop_rgba(1, *p["cyan"], 0.30)
+            cr.set_source(g); cr.rectangle(0, y + 2, width * frac, self.RH - 4); cr.fill()
+            cr.restore()
+            cr.set_source_rgba(*text, 0.95)
+            cr.move_to(10, y + 19); cr.show_text(name[:22] + (f"  ×{n}" if n > 1 else ""))
+            s = human(rss); e = cr.text_extents(s)
+            cr.move_to(width - 10 - e.width - e.x_bearing, y + 19); cr.show_text(s)
+            share = rss / self.total
+            if share >= 0.20 and name not in SYSTEM:
+                tag = f"HEAVY {share*100:.0f}%"; cr.set_font_size(9)
+                te = cr.text_extents(tag); tx = width - 10 - e.width - 16 - te.width
+                Monitor.rrect(cr, tx - 6, y + 7, te.width + 12, 15, 7)
+                cr.set_source_rgba(*p["red"], 0.85); cr.fill()
+                cr.set_source_rgb(0.04, 0.04, 0.07); cr.move_to(tx - te.x_bearing, y + 18); cr.show_text(tag)
+                cr.set_font_size(12); cr.set_source_rgba(*text, 0.95)
+
+
+def toggle_existing():
+    try:
+        pid = int(open(PIDFILE).read())
+        os.kill(pid, 0)
+    except Exception:
+        return False
+    os.kill(pid, signal.SIGTERM)
+    return True
+
+
+def main():
+    if toggle_existing():
+        return
+    open(PIDFILE, "w").write(str(os.getpid()))
+    css, pal = load_colors()
+    prov = Gtk.CssProvider(); prov.load_from_data((css + CSS).encode())
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov,
+                                             Gtk.STYLE_PROVIDER_PRIORITY_USER)
+    win = Gtk.Window(title="RAM Popup")
+    win.set_app_paintable(True)
+    win.set_visual(win.get_screen().get_rgba_visual())
+    GtkLayerShell.init_for_window(win)
+    GtkLayerShell.set_namespace(win, "bar-popup")      # inherits blur + popin rule
+    GtkLayerShell.set_layer(win, GtkLayerShell.Layer.TOP)
+    GtkLayerShell.set_keyboard_mode(win, GtkLayerShell.KeyboardMode.EXCLUSIVE)
+    GtkLayerShell.set_anchor(win, GtkLayerShell.Edge.TOP, True)
+    GtkLayerShell.set_margin(win, GtkLayerShell.Edge.TOP, 56)
+
+    card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+    card.get_style_context().add_class("card")
+    card.set_size_request(W, -1)
+
+    head = Gtk.Box()
+    t = Gtk.Label(label="󰍛  Memory", xalign=0); t.get_style_context().add_class("title")
+    s = Gtk.Label(label="Esc to close", xalign=1); s.get_style_context().add_class("sub")
+    head.pack_start(t, True, True, 0); head.pack_end(s, False, False, 0)
+    card.pack_start(head, False, False, 0)
+
+    mon = Monitor(pal)
+    procs = Procs(pal, mon.vm.total)
+    card.pack_start(Remark(pal, mon, procs), False, False, 12)
+    card.pack_start(mon, False, False, 4)
+    pl = Gtk.Label(label="Top apps", xalign=0); pl.get_style_context().add_class("sub")
+    card.pack_start(pl, False, False, 4)
+    card.pack_start(procs, False, False, 0)
+    win.add(card)
+
+    quit_ = lambda *_: Gtk.main_quit()
+    win.connect("key-press-event", lambda w, e: quit_() if e.keyval in (Gdk.KEY_Escape, Gdk.KEY_q) else None)
+    win.connect("focus-out-event", lambda *_: GLib.timeout_add(150, quit_) and False)
+    signal.signal(signal.SIGTERM, lambda *_: GLib.idle_add(Gtk.main_quit))
+    win.show_all()
+    try:
+        Gtk.main()
+    finally:
+        try:
+            if open(PIDFILE).read().strip() == str(os.getpid()):
+                os.remove(PIDFILE)
+        except Exception:
+            pass
+
+
+main()
