@@ -26,6 +26,20 @@ Phone-style quick settings, live snowfall and a security workflow, on Kali Linux
 | **App launcher** | **Power menu** |
 | <img src="screenshots/launcher.jpg" alt="Rofi app launcher"> | <img src="screenshots/power.jpg" alt="Power menu"> |
 
+### The desktop
+
+<img src="screenshots/home.jpg" alt="Clean desktop with aurora wallpaper and live snow" width="100%">
+
+### Wallpaper selector (`SUPER + W`)
+
+<img src="screenshots/wallpaper-selector.jpg" alt="Wallpaper selector" width="100%">
+
+### Wallpaper collection
+
+<img src="screenshots/wallpapers.jpg" alt="The twenty wallpapers in rotation" width="100%">
+
+The wallpapers belong to their respective artists. This is a preview only; the image files are not included in the repo.
+
 ## Features
 
 - **Control panel.** Hover or click the top-right button, like pulling down your phone's quick settings: Wi-Fi, Bluetooth, silent, airplane, mic, keep-awake, capture, record, snow, brightness, volume and media. Midnight glass with fireplace amber.
@@ -75,6 +89,7 @@ Anything it overwrites (including `.zshrc`) is backed up to `~/.dotfiles-backup/
 |---|---|
 | `SUPER + A` | Control panel |
 | `SUPER + D` | App launcher |
+| `SUPER + W` | Wallpaper selector |
 | `SUPER + V` | Clipboard history |
 | `SUPER + M` | Media player card |
 | `SUPER + .` | Emoji picker |
