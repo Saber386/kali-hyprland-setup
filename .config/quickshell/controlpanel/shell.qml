@@ -17,12 +17,22 @@ ShellRoot {
     property string screenName: ""
     property string mode: modeFile.text().trim() === "side" ? "side" : "top"
     property var st: ({})
-    property var pal: ({})
     property date now: new Date()
 
-    readonly property color bg: pal.background || "#0a0f12"
-    readonly property color fg: pal.foreground || "#d5e4ed"
-    readonly property color accent: pal.accent || "#4dbcff"
+    // winter cabin: midnight glass, snow text, fireplace amber for "on", ice blue for sound
+    readonly property color bg: "#111a2e"
+    readonly property color fg: "#eef4ff"
+    readonly property color ice: "#a9d6ff"
+    readonly property color ember: "#ffc48a"
+    readonly property color ink: "#2b1b12"
+    readonly property Gradient warm: Gradient {
+        GradientStop { position: 0.0; color: "#ffdcae" }
+        GradientStop { position: 1.0; color: "#f6a878" }
+    }
+    readonly property Gradient frost: Gradient {
+        GradientStop { position: 0.0; color: "#eaf6ff" }
+        GradientStop { position: 1.0; color: "#9fcbf5" }
+    }
     function a(c, o) { return Qt.rgba(c.r, c.g, c.b, o) }
 
     function show(screen, pin) { screenName = screen; pinned = pin; open = true; poll.running = true }
@@ -36,11 +46,6 @@ ShellRoot {
     function runClosed(cmd) { hide(); Quickshell.execDetached(["sh", "-c", "sleep 0.35; " + cmd]) }
 
     FileView { id: modeFile; path: Quickshell.shellPath("mode"); watchChanges: true; onFileChanged: reload(); printErrors: false }
-    FileView {
-        path: Quickshell.env("HOME") + "/.cache/wallpal/colors.json"
-        watchChanges: true; onFileChanged: reload()
-        onLoaded: try { root.pal = JSON.parse(text()).palette } catch (e) {}
-    }
     Process {
         id: poll
         command: [Quickshell.shellPath("status.sh")]
@@ -99,7 +104,7 @@ ShellRoot {
             readonly property bool mine: root.open && root.screenName === modelData.name
             readonly property bool side: root.mode === "side"
             property real shown: mine ? 1 : 0
-            Behavior on shown { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on shown { NumberAnimation { duration: 460; easing.type: Easing.OutQuint } }
 
             screen: modelData
             visible: mine || shown > 0.01
@@ -135,13 +140,36 @@ ShellRoot {
                 x: parent.width - width - (win.side ? 0 : 14) + (win.side ? (1 - win.shown) * width : 0)
                 y: win.side ? 0 : 56 - (1 - win.shown) * 24
                 opacity: win.side ? 1 : win.shown
+                transformOrigin: Item.TopRight
+                scale: win.side ? 1 : 0.94 + 0.06 * win.shown
                 radius: 30
                 topRightRadius: win.side ? 0 : 30
                 bottomRightRadius: win.side ? 0 : 30
-                color: root.a(root.bg, 0.72)
-                border.width: 1; border.color: root.a(root.fg, 0.12)
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: root.a("#1d2c4a", 0.84) }
+                    GradientStop { position: 0.55; color: root.a(root.bg, 0.82) }
+                    GradientStop { position: 1.0; color: root.a("#2a1f2e", 0.86) }
+                }
+                border.width: 1; border.color: root.a(root.ice, 0.28)
                 HoverHandler { id: onCard }
                 MouseArea { anchors.fill: parent }   // swallow clicks on empty space
+                Item {
+                    anchors.fill: parent; anchors.margins: 14; clip: true
+                    Repeater {
+                        model: 22
+                        Rectangle {
+                            id: flake
+                            required property int index
+                            readonly property real base: (index * 67 % 101) / 101 * parent.width
+                            property real t: 0
+                            width: 2 + index % 3; height: width; radius: width / 2
+                            color: root.fg; opacity: 0.12 + (index % 4) * 0.06
+                            x: base + Math.sin((t * 2 + index) * Math.PI) * 9
+                            y: ((t + (index * 37 % 97) / 97) % 1) * parent.height
+                            NumberAnimation on t { from: 0; to: 1; duration: 11000 + (flake.index % 5) * 2600; loops: Animation.Infinite; running: win.visible }
+                        }
+                    }
+                }
 
                 Flickable {
                     id: flick
@@ -153,6 +181,14 @@ ShellRoot {
                         id: body
                         width: flick.width
                         spacing: 12
+
+                        // greeting
+                        Label {
+                            Layout.leftMargin: 8; Layout.bottomMargin: -8
+                            readonly property int h: root.now.getHours()
+                            text: "󰜗  " + (h < 5 ? "Quiet winter night" : h < 12 ? "Frosty morning" : h < 17 ? "Crisp afternoon" : "Cozy evening")
+                            color: root.ice; font.pixelSize: 12
+                        }
 
                         // header
                         RowLayout {
@@ -218,6 +254,7 @@ ShellRoot {
                             spacing: 12
                             Slide {
                                 icon: "󰃠"
+                                fill: root.warm
                                 value: (parseInt(root.st.bright) || 0) / 100
                                 onMoved: v => {
                                     const p = Math.max(1, Math.round(v * 100))
@@ -286,8 +323,8 @@ ShellRoot {
     component Box: Rectangle {
         Layout.fillWidth: true
         radius: 30
-        color: root.a(root.fg, 0.07)
-        border.width: 1; border.color: root.a(root.fg, 0.08)
+        color: root.a(root.ice, 0.08)
+        border.width: 1; border.color: root.a(root.ice, 0.13)
     }
     component Round: Rectangle {
         id: r
@@ -297,11 +334,12 @@ ShellRoot {
         signal tap()
         implicitWidth: size; implicitHeight: size; radius: size / 2
         Layout.preferredWidth: size; Layout.preferredHeight: size
-        color: active ? (m.containsMouse ? root.a(root.fg, 0.85) : root.fg) : root.a(root.fg, m.containsMouse ? 0.24 : 0.13)
-        scale: m.pressed ? 0.92 : 1
-        Behavior on color { ColorAnimation { duration: 150 } }
-        Behavior on scale { NumberAnimation { duration: 100 } }
-        Label { anchors.centerIn: parent; text: r.icon; color: r.active ? root.bg : root.fg; font.pixelSize: r.size * 0.42 }
+        color: active ? "white" : root.a(root.ice, m.containsMouse ? 0.28 : 0.14)
+        gradient: active ? root.warm : null
+        scale: m.pressed ? 0.92 : m.containsMouse ? 1.07 : 1
+        Behavior on color { ColorAnimation { duration: 260 } }
+        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+        Label { anchors.centerIn: parent; text: r.icon; color: r.active ? root.ink : root.fg; font.pixelSize: r.size * 0.42 }
         MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: r.tap() }
     }
     component Toggle: ColumnLayout {
@@ -325,7 +363,8 @@ ShellRoot {
         signal more()
         Layout.preferredWidth: 1
         implicitHeight: 68
-        color: root.a(root.fg, m.containsMouse ? 0.13 : 0.07)
+        color: root.a(root.ice, m.containsMouse ? 0.17 : 0.08)
+        Behavior on color { ColorAnimation { duration: 260 } }
         MouseArea {
             id: m
             anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -337,8 +376,9 @@ ShellRoot {
             spacing: 10
             Rectangle {
                 Layout.preferredWidth: 46; Layout.preferredHeight: 46; radius: 23
-                color: p.active ? root.fg : root.a(root.fg, 0.13)
-                Label { anchors.centerIn: parent; text: p.icon; font.pixelSize: 20; color: p.active ? root.bg : root.fg }
+                color: p.active ? "white" : root.a(root.ice, 0.14)
+                gradient: p.active ? root.warm : null
+                Label { anchors.centerIn: parent; text: p.icon; font.pixelSize: 20; color: p.active ? root.ink : root.fg }
             }
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 1
@@ -351,17 +391,19 @@ ShellRoot {
         id: s
         property string icon
         property real value: 0
+        property Gradient fill: root.frost
         signal moved(real v)
         Layout.fillWidth: true
         implicitHeight: 54; radius: 27
-        color: root.a(root.fg, 0.13)
+        color: root.a(root.ice, 0.14)
         // fill keeps at least a full round end so the icon always sits on it
         Rectangle {
             height: parent.height; radius: 27
             width: height + (parent.width - height) * Math.max(0, Math.min(1, s.value))
-            color: root.fg
+            gradient: s.fill
+            Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
         }
-        Label { x: 18; anchors.verticalCenter: parent.verticalCenter; text: s.icon; color: root.bg; font.pixelSize: 20 }
+        Label { x: 18; anchors.verticalCenter: parent.verticalCenter; text: s.icon; color: root.ink; font.pixelSize: 20 }
         MouseArea {
             anchors.fill: parent; cursorShape: Qt.PointingHandCursor; preventStealing: true
             function set(x) { s.moved(Math.max(0, Math.min(1, (x - height / 2) / (width - height)))) }
