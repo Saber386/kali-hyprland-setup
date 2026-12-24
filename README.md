@@ -1,37 +1,115 @@
-# Kali Hyprland setup
+<div align="center">
 
-Kali Linux · Hyprland 0.57 (Lua config) · Waybar · rofi · kitty · zsh — set up for a cybersecurity workflow.
+# ❄️ Kali Hyprland · Winter Cabin
+
+**A cozy, glassy Hyprland desktop that still means business.**
+Phone-style quick settings, live snowfall and a security workflow, on Kali Linux.
+
+![Kali](https://img.shields.io/badge/Kali-Linux-557C94?logo=kalilinux&logoColor=white)
+![Hyprland](https://img.shields.io/badge/Hyprland-0.57%20Lua-00AAAE?logo=hyprland&logoColor=white)
+![Quickshell](https://img.shields.io/badge/Quickshell-QML-41CD52?logo=qt&logoColor=white)
+![Wayland](https://img.shields.io/badge/Wayland-native-FFBC00?logo=wayland&logoColor=black)
+
+[Screenshots](#-screenshots) · [Features](#-features) · [Install](#-install) · [Shortcuts](#-shortcuts)
+
+<img src="screenshots/panel.jpg" alt="Desktop with the control panel open" width="100%">
+
+*If this setup gives you ideas, a ⭐ helps other people find it.*
+
+</div>
+
+## 📸 Screenshots
+
+| Desktop | Clipboard history |
+|:---:|:---:|
+| <img src="screenshots/desktop.jpg" alt="Desktop with fastfetch"> | <img src="screenshots/clipboard.jpg" alt="Clipboard picker"> |
+| **App launcher** | **Power menu** |
+| <img src="screenshots/launcher.jpg" alt="Rofi app launcher"> | <img src="screenshots/power.jpg" alt="Power menu"> |
+
+## ✨ Features
+
+- **Control panel.** Hover or click the top-right button, like pulling down your phone's quick settings: Wi-Fi, Bluetooth, silent, airplane, mic, keep-awake, capture, record, snow, brightness, volume and media. Midnight glass with fireplace amber.
+- **Live snowfall.** GPU particles above every window, fully click-through, five intensity levels.
+- **Clipboard with previews.** Image thumbnails, link / number / text labels, search, and `Shift+Delete` to remove an entry.
+- **Colours from your wallpaper.** `wallpal` recolours the bar, launcher, terminal, borders and lock screen.
+- **Glass popups.** Calendar, volume, battery, RAM, Wi-Fi, Bluetooth and a media card from the bar.
+- **Laptop + monitor aware.** Workspaces split across screens, lid handling, external brightness over DDC.
+- **Built for security work.** `engage <name> [target]` creates an engagement folder (recon, scans, loot, notes, report) and opens a tmux session in it.
+
+## 🚀 Install
+
+> Made for **Kali Linux with Hyprland 0.57+**. Read the scripts first; this is one person's machine, shared.
+
+**1. Packages**
+
+```sh
+sudo apt install hyprland hyprlock hypridle hyprpaper hyprpicker hyprpolkitagent waybar rofi kitty \
+  quickshell qml6-module-qtquick-particles sway-notification-center wlogout cliphist wl-clipboard \
+  grim slurp swappy wf-recorder brightnessctl ddcutil playerctl wireplumber pulseaudio-utils \
+  network-manager-gnome blueman udiskie thunar pavucontrol nwg-look btop fastfetch libnotify-bin \
+  python3-gi python3-pil gir1.2-gtklayershell-0.1 papirus-icon-theme
+```
+
+Also install a [JetBrainsMono Nerd Font](https://www.nerdfonts.com/font-downloads).
+
+**2. Dotfiles**
+
+```sh
+git clone https://github.com/Saber386/kali-hyprland-setup.git ~/dotfiles
+cd ~/dotfiles && ./install.sh
+```
+
+Anything it overwrites (including `.zshrc`) is backed up to `~/.dotfiles-backup/`.
+
+**3. Finishing touches**
+
+- **Wallpaper:** none are bundled. Put images in `~/Pictures/Wallpapers`, then run `~/.local/bin/wallpaper-set <image>`. Animated wallpapers also need [mpvpaper](https://github.com/GhostNaN/mpvpaper).
+- **Wallpaper gallery** (`SUPER+W`): clone [hyprquickpaper](https://github.com/ujjalsigdel/hyprquickpaper) into `~/.config/quickshell/hyprquickpaper`.
+- **Cursor:** extract `macOS.tar.xz` from [apple_cursor](https://github.com/ful1e5/apple_cursor/releases) into `~/.icons/`.
+- **Night light:** install `hyprsunset` and its tile appears in the panel.
+- **Your hardware:** edit `modules/monitors.lua` for your screens, and replace `/home/saber` in `modules/keybinds.lua` and the wlogout styles.
+
+## ⌨️ Shortcuts
+
+| Keys | Action |
+|---|---|
+| `SUPER + A` | Control panel |
+| `SUPER + D` | App launcher |
+| `SUPER + V` | Clipboard history |
+| `SUPER + M` | Media player card |
+| `SUPER + .` | Emoji picker |
+| `SUPER + RETURN` / `B` / `E` | Terminal / browser / files |
+| `SUPER + Q` | Close window |
+| `SUPER + 1…0` (`+ SHIFT`) | Switch (move window to) workspace |
+| `SUPER + N` / `U` | Wi-Fi card / RAM popup |
+| `SUPER + SHIFT + S` / `PRINT` | Screenshot region / full screen |
+| `SUPER + ALT + S` | Screenshot and annotate |
+| `SUPER + R` (`+ SHIFT`) | Record region (full screen), again to stop |
+| `SUPER + ALT + ← → R` | Previous / next / random wallpaper |
+| `SUPER + ALT + N` / `=` / `-` | Snow toggle / more / less |
+| `SUPER + L` / `SUPER + SHIFT + P` | Lock / power menu |
+
+## 🗂️ Layout
 
 | Path | What |
 |---|---|
-| `.config/hypr/` | Hyprland modular Lua config (`hyprland.lua` + `modules/`), hyprlock, hypridle |
-| `.config/waybar/` | Bar config, glass stylesheet, themes, custom modules |
-| `.config/theme-switcher/` | Palette switcher (`Super+T`) |
-| `.config/rofi`, `.config/kitty` | Launcher and terminal |
-| `.local/bin/` | Helpers: `engage` (pentest workspace + tmux), `waybar-watchdog`, wallpaper/screenshot tools |
-| `system-setup.sh`, `system-setup-part2.sh` | Optional sudo scripts: zram, tlp, ufw, auditd (part 1); per-package tools + KVM (part 2, `light` mode skips ghidra/KVM) |
+| `.config/hypr/` | Modular Lua config (`hyprland.lua` + `modules/`), hyprlock, hypridle |
+| `.config/quickshell/` | Control panel and snow overlay |
+| `.config/waybar/` | Bar, glass stylesheet, custom modules |
+| `.config/rofi`, `swaync`, `wlogout` | Launcher, notifications, power menu |
+| `.config/wallpal/` | Wallpaper-to-palette templates |
+| `.local/bin/` | Popups, wallpaper, screenshot, recording and `engage` helpers |
+| `system-setup*.sh` | Optional sudo scripts: zram, TLP, firewall, auditd, security tools, KVM |
 
-```sh
-git clone <this repo> ~/dotfiles && cd ~/dotfiles && ./install.sh
-```
-Wallpapers and personal files are intentionally not included.
+## 🔒 My Corner
 
-## My Corner
-A private, passphrase-protected space on my desktop for clearing my head. It is mine alone, so its code is not included in this repo.
+A private, passphrase-protected space on my desktop for clearing my head. It is mine alone, so its code is not in this repo.
 
 - **What it does:** a vent pad with mood tracking, past entries, a to-do list, wins and gratitude, ongoing secret projects, cybersecurity notes, other security-related work, philosophical knowledge, and the behaviour patterns of different people and how I perceive them.
 - **How it works:** a keyboard shortcut opens it and a passphrase unlocks it. Everything saved is encrypted and stays on the local machine, and it locks itself after 3 minutes of inactivity.
 
-## Winter theme ❄
+<div align="center">
 
-- **Live snow overlay** (`.config/quickshell/snow`, `.local/bin/snow-toggle`): GPU particle snow above every window, click-through. `SUPER+ALT+N` toggles, `SUPER+ALT+=` / `SUPER+ALT+-` change the intensity (5 levels).
-- **Santa hat on the Kali logo**: `.config/fastfetch/kali-santa.txt` is used by `config.jsonc`.
-- `wallpapers/gen_winter_cabin.py` draws an animated snowy cabin loop (Python + Pillow + ffmpeg). Photo wallpapers are not stored in this repo.
+**Stay warm, hack responsibly.** ☕
 
-## Control panel
-
-Phone-style quick settings (`.config/quickshell/controlpanel`, Quickshell). Hover or click the button at the far right of Waybar, or press `SUPER+A`. The `mode` file switches between `top` (drop-down) and `side` (sheet). The night-light tile appears when `hyprsunset` is installed.
-
-## Cursor
-
-The config uses the `macOS` cursor theme, which is not stored here. Extract `macOS.tar.xz` from [ful1e5/apple_cursor](https://github.com/ful1e5/apple_cursor/releases) into `~/.icons/`.
+</div>
