@@ -1,6 +1,6 @@
 <div align="center">
 
-# ❄️ Kali Hyprland · Winter Cabin
+# Kali Hyprland · Winter Cabin
 
 **A cozy, glassy Hyprland desktop that still means business.**
 Phone-style quick settings, live snowfall and a security workflow, on Kali Linux.
@@ -10,15 +10,15 @@ Phone-style quick settings, live snowfall and a security workflow, on Kali Linux
 ![Quickshell](https://img.shields.io/badge/Quickshell-QML-41CD52?logo=qt&logoColor=white)
 ![Wayland](https://img.shields.io/badge/Wayland-native-FFBC00?logo=wayland&logoColor=black)
 
-[Screenshots](#-screenshots) · [Features](#-features) · [Install](#-install) · [Shortcuts](#-shortcuts)
+[Screenshots](#screenshots) · [Features](#features) · [Install](#install) · [Shortcuts](#shortcuts)
 
 <img src="screenshots/panel.jpg" alt="Desktop with the control panel open" width="100%">
 
-*If this setup gives you ideas, a ⭐ helps other people find it.*
+*If this setup gives you ideas, a star helps other people find it.*
 
 </div>
 
-## 📸 Screenshots
+## Screenshots
 
 | Desktop | Clipboard history |
 |:---:|:---:|
@@ -26,7 +26,7 @@ Phone-style quick settings, live snowfall and a security workflow, on Kali Linux
 | **App launcher** | **Power menu** |
 | <img src="screenshots/launcher.jpg" alt="Rofi app launcher"> | <img src="screenshots/power.jpg" alt="Power menu"> |
 
-## ✨ Features
+## Features
 
 - **Control panel.** Hover or click the top-right button, like pulling down your phone's quick settings: Wi-Fi, Bluetooth, silent, airplane, mic, keep-awake, capture, record, snow, brightness, volume and media. Midnight glass with fireplace amber.
 - **Live snowfall.** GPU particles above every window, fully click-through, five intensity levels.
@@ -36,7 +36,7 @@ Phone-style quick settings, live snowfall and a security workflow, on Kali Linux
 - **Laptop + monitor aware.** Workspaces split across screens, lid handling, external brightness over DDC.
 - **Built for security work.** `engage <name> [target]` creates an engagement folder (recon, scans, loot, notes, report) and opens a tmux session in it.
 
-## 🚀 Install
+## Install
 
 > Made for **Kali Linux with Hyprland 0.57+**. Read the scripts first; this is one person's machine, shared.
 
@@ -69,7 +69,7 @@ Anything it overwrites (including `.zshrc`) is backed up to `~/.dotfiles-backup/
 - **Night light:** install `hyprsunset` and its tile appears in the panel.
 - **Your hardware:** edit `modules/monitors.lua` for your screens, and replace `/home/saber` in `modules/keybinds.lua` and the wlogout styles.
 
-## ⌨️ Shortcuts
+## Shortcuts
 
 | Keys | Action |
 |---|---|
@@ -89,7 +89,7 @@ Anything it overwrites (including `.zshrc`) is backed up to `~/.dotfiles-backup/
 | `SUPER + ALT + N` / `=` / `-` | Snow toggle / more / less |
 | `SUPER + L` / `SUPER + SHIFT + P` | Lock / power menu |
 
-## 🗂️ Layout
+## Layout
 
 | Path | What |
 |---|---|
@@ -101,7 +101,7 @@ Anything it overwrites (including `.zshrc`) is backed up to `~/.dotfiles-backup/
 | `.local/bin/` | Popups, wallpaper, screenshot, recording and `engage` helpers |
 | `system-setup*.sh` | Optional sudo scripts: zram, TLP, firewall, auditd, security tools, KVM |
 
-## 🔒 My Corner
+## My Corner
 
 A private, passphrase-protected space on my desktop for clearing my head. It is mine alone, so its code is not in this repo.
 
@@ -110,6 +110,6 @@ A private, passphrase-protected space on my desktop for clearing my head. It is 
 
 <div align="center">
 
-**Stay warm, hack responsibly.** ☕
+**Stay warm, hack responsibly.**
 
 </div>
