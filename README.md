@@ -27,3 +27,11 @@ A private, passphrase-protected space on my desktop for clearing my head. It is 
 - **Live snow overlay** (`.config/quickshell/snow`, `.local/bin/snow-toggle`): GPU particle snow above every window, click-through. `SUPER+ALT+N` toggles, `SUPER+ALT+=` / `SUPER+ALT+-` change the intensity (5 levels).
 - **Santa hat on the Kali logo**: `.config/fastfetch/kali-santa.txt` is used by `config.jsonc`.
 - `wallpapers/gen_winter_cabin.py` draws an animated snowy cabin loop (Python + Pillow + ffmpeg). Photo wallpapers are not stored in this repo.
+
+## Control panel
+
+Phone-style quick settings (`.config/quickshell/controlpanel`, Quickshell). Hover or click the button at the far right of Waybar, or press `SUPER+A`. The `mode` file switches between `top` (drop-down) and `side` (sheet). The night-light tile appears when `hyprsunset` is installed.
+
+## Cursor
+
+The config uses the `macOS` cursor theme, which is not stored here. Extract `macOS.tar.xz` from [ful1e5/apple_cursor](https://github.com/ful1e5/apple_cursor/releases) into `~/.icons/`.

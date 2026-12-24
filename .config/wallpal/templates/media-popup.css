@@ -1,0 +1,6 @@
+@define-color bg {{background}};
+@define-color surface {{surface}};
+@define-color fg {{foreground}};
+@define-color accent {{accent}};
+@define-color accent2 {{accent2}};
+@define-color border rgba({{accent.rgb}}, 0.35);

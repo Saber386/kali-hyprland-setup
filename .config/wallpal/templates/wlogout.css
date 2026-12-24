@@ -1,0 +1,25 @@
+* { font-family: "JetBrainsMono Nerd Font"; background-image: none; box-shadow: none; }
+window { background-color: rgba({{background.rgb}}, 0.55); }
+button {
+    color: {{foreground}};
+    background-color: rgba({{surface.rgb}}, 0.55);
+    border: 1px solid rgba({{accent.rgb}}, 0.22);
+    border-radius: 26px;
+    margin: 14px;
+    min-width: 220px;
+    font-size: 15px; font-weight: 600; letter-spacing: 2px;
+    background-repeat: no-repeat; background-position: center 40%; background-size: 56px;
+    transition: all 220ms ease;
+}
+button:hover, button:focus {
+    background-color: rgba({{accent.rgb}}, 0.20);
+    border: 1px solid {{accent}};
+    color: {{accent}};
+    background-size: 68px;
+}
+button:active { background-color: rgba({{accent.rgb}}, 0.40); }
+#lock { background-image: url("/home/saber/.config/wlogout/icons/lock.png"); }
+#logout { background-image: url("/home/saber/.config/wlogout/icons/logout.png"); }
+#suspend { background-image: url("/home/saber/.config/wlogout/icons/suspend.png"); }
+#reboot { background-image: url("/home/saber/.config/wlogout/icons/reboot.png"); }
+#shutdown { background-image: url("/home/saber/.config/wlogout/icons/shutdown.png"); }

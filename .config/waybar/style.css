@@ -67,3 +67,6 @@ tooltip {
     border-radius: 12px;
 }
 tooltip label { color: @text; padding: 4px 6px; }
+
+/* control panel button (hover/click handled by quickshell "controlpanel") */
+#custom-panel { color: @accent; font-size: 17px; min-width: 24px; padding: 0 6px; margin: 5px 1px; border-radius: 12px; background: alpha(@accent, 0.15); }

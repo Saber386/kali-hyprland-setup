@@ -1,0 +1,11 @@
+{
+ "kitty.conf": "~/.config/kitty/wallpal.conf",
+ "hypr-colors.lua": "~/.config/hypr/modules/colors.lua",
+ "waybar.css": "~/.config/waybar/wallpal-colors.css",
+ "swaync.css": "~/.config/swaync/wallpal-colors.css",
+ "rofi.rasi": "~/.config/rofi/wallpal-colors.rasi",
+ "hyprlock-colors.conf": "~/.config/hypr/hyprlock-colors.conf",
+ "media-popup.css": "~/.config/media-popup/wallpal-colors.css",
+ "starship.toml": "~/.config/starship.toml",
+ "wlogout.css": "~/.config/wlogout/style.css"
+}

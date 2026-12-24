@@ -8,7 +8,7 @@ hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("thunar"))
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
 
 -- Custom features
-hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("~/.local/bin/media-popup-toggle"))
+hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("qs -c controlpanel ipc call panel toggle"))   -- control panel
 hl.bind(mainMod .. " + U", hl.dsp.exec_cmd("~/.local/bin/ram-popup"))              -- RAM usage popup
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("~/.local/bin/waybar-theme-switcher"))
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("qs -p /home/saber/.config/quickshell/hyprquickpaper"))
@@ -28,6 +28,16 @@ hl.bind(mainMod .. " + RIGHT", hl.dsp.focus({direction = "right"}))
 hl.bind(mainMod .. " + UP", hl.dsp.focus({direction = "up"}))
 hl.bind(mainMod .. " + DOWN", hl.dsp.focus({direction = "down"}))
 
+-- Move focused window to the monitor on the left / right
+hl.bind(mainMod .. " + SHIFT + LEFT", hl.dsp.window.move({monitor = "l"}))
+hl.bind(mainMod .. " + SHIFT + RIGHT", hl.dsp.window.move({monitor = "r"}))
+
+-- Jump focus between screens; add SHIFT to send the whole workspace across
+hl.bind(mainMod .. " + CTRL + LEFT", hl.dsp.focus({monitor = "l"}))
+hl.bind(mainMod .. " + CTRL + RIGHT", hl.dsp.focus({monitor = "r"}))
+hl.bind(mainMod .. " + CTRL + SHIFT + LEFT", hl.dsp.workspace.move({monitor = "l"}))
+hl.bind(mainMod .. " + CTRL + SHIFT + RIGHT", hl.dsp.workspace.move({monitor = "r"}))
+
 -- Volume
 hl.bind(mainMod .. " + F1",
     hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"))
@@ -41,6 +51,11 @@ hl.bind(mainMod .. " + F4",
     hl.dsp.exec_cmd("brightnessctl set 5%-"))
 hl.bind(mainMod .. " + F5",
     hl.dsp.exec_cmd("brightnessctl set 5%+"))
+
+-- External monitor brightness over DDC/CI (flock drops key repeats while the slow I2C write runs)
+local ddc = "flock -n $XDG_RUNTIME_DIR/ddc.lock ddcutil setvcp 10 "
+hl.bind(mainMod .. " + SHIFT + F4", hl.dsp.exec_cmd(ddc .. "- 10"))
+hl.bind(mainMod .. " + SHIFT + F5", hl.dsp.exec_cmd(ddc .. "+ 10"))
 
 -- Radios
 hl.bind(mainMod .. " + F6", hl.dsp.exec_cmd("~/.local/bin/radio-toggle wifi"))
@@ -63,12 +78,12 @@ hl.bind(mainMod .. " + SHIFT + B",
 
 -- Wi-Fi / Bluetooth orbit cards (same key again closes; the other one replaces it)
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("~/.local/bin/net-popup wifi"))
-hl.bind(mainMod .. " + G", hl.dsp.exec_cmd("~/.local/bin/net-popup bluetooth"))
 
 -- Wallpaper: next / previous / random (animated)
 hl.bind(mainMod .. " + ALT + RIGHT", hl.dsp.exec_cmd("~/.local/bin/wallpaper-cycle next"))
 hl.bind(mainMod .. " + ALT + LEFT", hl.dsp.exec_cmd("~/.local/bin/wallpaper-cycle prev"))
 hl.bind(mainMod .. " + ALT + R", hl.dsp.exec_cmd("~/.local/bin/wallpaper-cycle random"))
+
 
 -- Window switching
 hl.bind("ALT + TAB", hl.dsp.window.cycle_next())
@@ -88,3 +103,7 @@ hl.bind(mainMod .. " + CTRL + SHIFT + R", hl.dsp.exec_cmd("~/trial/stop-trial.sh
 hl.bind(mainMod .. " + ALT + N", hl.dsp.exec_cmd("~/.local/bin/snow-toggle"))   -- toggle live snow overlay
 hl.bind(mainMod .. " + ALT + EQUAL", hl.dsp.exec_cmd("~/.local/bin/snow-toggle up"))     -- more snow
 hl.bind(mainMod .. " + ALT + MINUS", hl.dsp.exec_cmd("~/.local/bin/snow-toggle down"))   -- less snow
+
+-- Screen recording toggle (same key stops): region / full screen
+hl.bind(mainMod .. " + R", hl.dsp.exec_cmd("~/.local/bin/screenrecord region"))
+hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("~/.local/bin/screenrecord full"))

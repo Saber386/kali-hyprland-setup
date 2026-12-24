@@ -1,0 +1,101 @@
+"$schema" = 'https://starship.rs/config-schema.json'
+
+format = """
+[░▒▓]({{accent2}})\
+$os\
+[](bg:{{accent}} fg:{{accent2}})\
+$directory\
+[](fg:{{accent}} bg:{{color8}})\
+$git_branch\
+$git_status\
+[](fg:{{color8}} bg:{{surface}})\
+$nodejs\
+$bun\
+$rust\
+$golang\
+$php\
+[](fg:{{surface}} bg:{{background}})\
+$time\
+[ ](fg:{{background}})\
+\n$character"""
+
+[directory]
+style = "fg:{{background}} bg:{{accent}}"
+format = "[ $path ]($style)"
+truncation_length = 3
+truncation_symbol = "…/"
+
+[directory.substitutions]
+"Documents" = "󰈙 "
+"Downloads" = " "
+"Music" = " "
+"Pictures" = " "
+
+[git_branch]
+symbol = ""
+style = "bg:{{color8}}"
+format = '[[ $symbol $branch ](fg:{{accent}} bg:{{color8}})]($style)'
+
+[git_status]
+style = "bg:{{color8}}"
+format = '[[($all_status$ahead_behind )](fg:{{accent}} bg:{{color8}})]($style)'
+
+[nodejs]
+symbol = ""
+style = "bg:{{surface}}"
+format = '[[ $symbol ($version) ](fg:{{accent}} bg:{{surface}})]($style)'
+
+[bun]
+symbol = ""
+style = "bg:{{surface}}"
+format = '[[ $symbol ($version) ](fg:{{accent}} bg:{{surface}})]($style)'
+
+[rust]
+symbol = ""
+style = "bg:{{surface}}"
+format = '[[ $symbol ($version) ](fg:{{accent}} bg:{{surface}})]($style)'
+
+[golang]
+symbol = ""
+style = "bg:{{surface}}"
+format = '[[ $symbol ($version) ](fg:{{accent}} bg:{{surface}})]($style)'
+
+[php]
+symbol = ""
+style = "bg:{{surface}}"
+format = '[[ $symbol ($version) ](fg:{{accent}} bg:{{surface}})]($style)'
+
+[time]
+disabled = false
+time_format = "%R" # Hour:Minute Format
+style = "bg:{{background}}"
+format = '[[  $time ](fg:{{foreground}} bg:{{background}})]($style)'
+
+[os]
+style = "bg:{{accent2}} fg:{{background}}"
+format = "[ $symbol ]($style)"
+disabled = false
+
+[os.symbols]
+Windows = "󰍲"
+Ubuntu = "󰕈"
+SUSE = ""
+Raspbian = "󰐿"
+Mint = "󰣭"
+Macos = "󰀵"
+Manjaro = ""
+Linux = ""
+Gentoo = "󰣨"
+Fedora = "󰣛"
+Alpine = ""
+Amazon = ""
+Android = ""
+AOSC = ""
+Arch = "󰣇"
+Artix = "󰣇"
+EndeavourOS = ""
+CentOS = ""
+Debian = "󰣚"
+Redhat = "󱄛"
+RedHatEnterprise = "󱄛"
+Pop = ""

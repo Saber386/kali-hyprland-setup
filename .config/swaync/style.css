@@ -1,0 +1,68 @@
+@import "wallpal-colors.css";
+* {
+    font-family: "JetBrains Mono";
+    font-size: 13px;
+}
+
+.control-center {
+    background: @bg;
+    border: 2px solid @border;
+    border-radius: 16px;
+    padding: 14px;
+}
+
+.notification {
+    background: @bg;
+    border: 1px solid @border;
+    border-radius: 12px;
+    padding: 10px;
+    margin: 5px;
+}
+
+.notification-content {
+    padding: 5px;
+}
+
+.summary {
+    color: @accent;
+    font-weight: bold;
+}
+
+.body {
+    color: @text;
+}
+
+.time {
+    color: @muted;
+}
+
+.close-button {
+    background: rgba(255, 107, 129, 0.15);
+    color: @red;
+    border-radius: 8px;
+}
+
+.close-button:hover {
+    background: rgba(255, 107, 129, 0.30);
+}
+
+.control-center-list-placeholder {
+    color: @muted;
+}
+
+.widget-title {
+    color: @accent;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.widget-title > button {
+    background: rgba(137, 220, 235, 0.10);
+    color: @accent;
+    border-radius: 8px;
+    padding: 5px 10px;
+}
+
+.widget-title > button:hover {
+    background: rgba(137, 220, 235, 0.20);
+}

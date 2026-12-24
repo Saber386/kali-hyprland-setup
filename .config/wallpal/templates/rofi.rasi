@@ -1,0 +1,10 @@
+* {
+    bg:        #{{background.strip}}{{glass_hex}};
+    surface:   #{{surface.strip}}99;
+    fg:        {{foreground}};
+    muted:     {{color7}};
+    accent:    {{accent}};
+    accent-soft:   #{{accent.strip}}2e;
+    accent-border: #{{accent.strip}}80;
+    urgent:    {{color1}};
+}
