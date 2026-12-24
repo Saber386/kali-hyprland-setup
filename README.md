@@ -43,7 +43,7 @@ The wallpapers belong to their respective artists. This is a preview only; the i
 ## Features
 
 - **Control panel.** Hover or click the top-right button, like pulling down your phone's quick settings: Wi-Fi, Bluetooth, silent, airplane, mic, keep-awake, capture, record, snow, brightness, volume and media. Midnight glass with fireplace amber.
-- **Live snowfall.** GPU particles above every window, fully click-through, five intensity levels.
+- **Live snowfall.** GPU particles above every window, fully click-through, five intensity levels. Pauses on battery and behind fullscreen windows.
 - **Clipboard with previews.** Image thumbnails, link / number / text labels, search, and `Shift+Delete` to remove an entry.
 - **Colours from your wallpaper.** `wallpal` recolours the bar, launcher, terminal, borders and lock screen.
 - **Glass popups.** Calendar, volume, battery, RAM, Wi-Fi, Bluetooth and a media card from the bar.

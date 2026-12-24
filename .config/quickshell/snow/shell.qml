@@ -1,8 +1,11 @@
 // Live snow overlay: GPU particles, three depth layers, click-through, above all windows.
+// Pauses on battery and behind fullscreen windows.
 import QtQuick
 import QtQuick.Particles
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
+import Quickshell.Services.UPower
 
 ShellRoot {
     // intensity level 1..5 comes from snow-toggle (env SNOW_LEVEL); 3 is the default
@@ -14,6 +17,10 @@ ShellRoot {
             id: win
             required property var modelData
             screen: modelData
+            // saves power: no snow on battery, or on a screen showing a fullscreen window
+            readonly property var mon: Hyprland.monitorFor(modelData)
+            readonly property bool paused: UPower.onBattery || !!(mon && mon.activeWorkspace && mon.activeWorkspace.hasFullscreen)
+            visible: !paused
             anchors { top: true; bottom: true; left: true; right: true }
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
@@ -22,7 +29,7 @@ ShellRoot {
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             mask: Region {}
 
-            ParticleSystem { id: ps }
+            ParticleSystem { id: ps; running: !win.paused }
 
             // one image particle group per depth layer
             component Layer: Item {

@@ -11,7 +11,6 @@ hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
 hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("qs -c controlpanel ipc call panel toggle"))   -- control panel
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("~/.local/bin/media-popup-toggle"))
 hl.bind(mainMod .. " + U", hl.dsp.exec_cmd("~/.local/bin/ram-popup"))              -- RAM usage popup
-hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("~/.local/bin/waybar-theme-switcher"))
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("qs -p /home/saber/.config/quickshell/hyprquickpaper"))
 hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("~/.local/bin/rofi-clip"))
 
@@ -99,8 +98,6 @@ hl.bind(mainMod .. " + PERIOD", hl.dsp.exec_cmd("~/.local/bin/rofi-emoji"))   --
 hl.bind("PRINT", hl.dsp.exec_cmd("~/.local/bin/screenshot full"))                          -- whole screen
 hl.bind(mainMod .. " + ALT + S", hl.dsp.exec_cmd("~/.local/bin/screenshot annotate"))   -- region -> swappy
 
--- Serpantinum trial: panic/restore (stops trial, brings back Waybar + notifications)
-hl.bind(mainMod .. " + CTRL + SHIFT + R", hl.dsp.exec_cmd("~/trial/stop-trial.sh"))
 hl.bind(mainMod .. " + ALT + N", hl.dsp.exec_cmd("~/.local/bin/snow-toggle"))   -- toggle live snow overlay
 hl.bind(mainMod .. " + ALT + EQUAL", hl.dsp.exec_cmd("~/.local/bin/snow-toggle up"))     -- more snow
 hl.bind(mainMod .. " + ALT + MINUS", hl.dsp.exec_cmd("~/.local/bin/snow-toggle down"))   -- less snow
