@@ -1,11 +1,103 @@
-#!/usr/bin/env bash
-# Clipboard picker: the 10 most recent items. Select one -> it becomes the clipboard; then Ctrl+V anywhere.
-pkill -x rofi && exit 0
-lines=$(cliphist list | head -10)
-[ -n "$lines" ] || { notify-send "Clipboard" "History is empty"; exit 0; }
-idx=$(printf '%s\n' "$lines" | cut -f2- \
-  | sed -E 's/\[\[ binary data ([0-9.]+ [A-Za-z]+) [a-z]+ ([0-9x]+) \]\]/󰋩  image \2 · \1/' \
-  | rofi -dmenu -i -format i -p "󰅍" -theme ~/.config/rofi/list.rasi \
-    -theme-str 'entry{placeholder:"Clipboard · last 10";} element-icon{enabled:false;} listview{lines:10;}') || exit 0
-[ -n "$idx" ] || exit 0
-printf '%s\n' "$lines" | sed -n "$((idx + 1))p" | cliphist decode | wl-copy
+#!/usr/bin/env python3
+"""Clipboard picker: the 10 most recent items, with thumbnails.
+Enter copies the item (then Ctrl+V anywhere), Shift+Delete removes it, Esc closes."""
+import html, os, re, subprocess, sys
+from pathlib import Path
+
+CACHE = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "rofi-clip"   # RAM only, gone at logout
+THEME = os.path.expanduser("~/.config/rofi/clipboard.rasi")
+IMAGE = re.compile(r"^\[\[ binary data ([0-9.]+ \w+) (\w+) (\d+)x(\d+) \]\]$")
+GLYPH = {  # 24x24 stroke icons
+    "link": "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1 M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1",
+    "code": "M9 4L7 20 M17 4l-2 16 M4 9h16 M3 15h16",
+    "text": "M4 6h16 M4 12h16 M4 18h10",
+    "image": "M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4",
+}
+
+
+def run(cmd, data=None):
+    return subprocess.run(cmd, input=data, capture_output=True).stdout
+
+
+def type_icon(kind):
+    f = CACHE / f"{kind}.svg"
+    if not f.exists():
+        f.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 48 48">'
+                     '<rect width="48" height="48" rx="14" fill="#a9d6ff" fill-opacity="0.16"/>'
+                     f'<path transform="translate(12 12)" d="{GLYPH[kind]}" fill="none" stroke="#a9d6ff" '
+                     'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+    return str(f)
+
+
+def thumbnail(line):
+    f = CACHE / f"img-{line.split(chr(9))[0]}.png"
+    if not f.exists():
+        try:
+            import io
+            from PIL import Image, ImageDraw, ImageOps
+            im = Image.open(io.BytesIO(run(["cliphist", "decode"], (line + "\n").encode())))
+            im = ImageOps.fit(im.convert("RGBA"), (96, 96))
+            mask = Image.new("L", im.size, 0)
+            ImageDraw.Draw(mask).rounded_rectangle((0, 0, 95, 95), 26, fill=255)
+            im.putalpha(mask)
+            im.save(f)
+        except Exception:
+            return type_icon("image")
+    return str(f)
+
+
+def describe(line):
+    """-> (title, caption, icon path) for one `cliphist list` line."""
+    text = line.split("\t", 1)[-1].strip()
+    m = IMAGE.match(text)
+    if m:
+        size, fmt, w, h = m.groups()
+        return "Image", f"{w} × {h}  ·  {fmt.upper()}  ·  {size}", thumbnail(line)
+    u = re.match(r"^(?:blob:)?https?://(?:www\.)?([^/\s?#]+)(\S*)$", text)
+    if u:
+        return (u.group(1) + u.group(2)).rstrip("/"), f"Link  ·  {u.group(1)}", type_icon("link")
+    if re.fullmatch(r"\d{4,8}", text):
+        return text, "Number", type_icon("code")
+    return text, f"Text  ·  {len(text)}{'+' if len(text) >= 100 else ''} characters", type_icon("text")
+
+
+def main():
+    if subprocess.run(["pkill", "-x", "rofi"]).returncode == 0:   # same key again closes
+        return
+    CACHE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    selected = 0
+    while True:
+        lines = run(["cliphist", "list"]).decode(errors="replace").splitlines()[:10]
+        keep = {f"img-{l.split(chr(9))[0]}.png" for l in lines}
+        for old in CACHE.glob("img-*.png"):
+            if old.name not in keep:
+                old.unlink(missing_ok=True)
+        if not lines:
+            subprocess.run(["notify-send", "Clipboard", "History is empty"])
+            return
+        rows = []
+        for line in lines:
+            title, caption, icon = describe(line)
+            title = title if len(title) <= 52 else title[:51] + "…"
+            rows.append(f"{html.escape(title)}\n<span size='small' alpha='55%'>{html.escape(caption)}</span>"
+                        f"\0icon\x1f{icon}")
+        r = subprocess.run(
+            ["rofi", "-dmenu", "-i", "-format", "i", "-p", "󰜗", "-theme", THEME, "-show-icons",
+             "-markup-rows", "-sep", "\x1e", "-eh", "2", "-selected-row", str(selected),
+             "-kb-delete-entry", "", "-kb-custom-1", "Shift+Delete",
+             "-mesg", "Enter  copy      Shift+Del  remove      Esc  close"],
+            input="\x1e".join(rows).encode(), capture_output=True)
+        out = r.stdout.decode().strip()
+        if r.returncode not in (0, 10) or not out.isdigit():
+            return
+        i = int(out)
+        if r.returncode == 10:          # remove that entry, then show the list again
+            run(["cliphist", "delete"], (lines[i] + "\n").encode())
+            selected = min(i, len(lines) - 2)
+            continue
+        subprocess.run(["wl-copy"], input=run(["cliphist", "decode"], (lines[i] + "\n").encode()))
+        return
+
+
+if __name__ == "__main__":
+    main()

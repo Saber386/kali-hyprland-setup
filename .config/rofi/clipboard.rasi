@@ -1,0 +1,19 @@
+/* Clipboard picker: cozy winter, matches the control panel */
+* { background-color: transparent; text-color: #eef4ff; font: "JetBrainsMono Nerd Font 11"; }
+window {
+    width: 600px; location: center; anchor: center; padding: 18px;
+    border: 1px solid; border-color: #a9d6ff47; border-radius: 28px;
+    background-color: #111a2edb;
+    background-image: linear-gradient(180, #1d2c4ad6, #111a2ed1, #2a1f2edb);
+}
+mainbox { spacing: 14px; children: [ inputbar, listview, message ]; }
+inputbar { spacing: 12px; padding: 12px 18px; border-radius: 22px; background-color: #a9d6ff14; children: [ prompt, entry ]; }
+prompt { text-color: #a9d6ff; font: "JetBrainsMono Nerd Font 15"; vertical-align: 0.5; }
+entry { placeholder: "Search clipboard…"; placeholder-color: #eef4ff66; cursor-color: #ffc48a; vertical-align: 0.5; }
+listview { columns: 1; lines: 7; spacing: 6px; fixed-height: false; dynamic: true; scrollbar: false; cycle: true; }
+element { orientation: horizontal; spacing: 14px; padding: 9px 12px; border: 1px solid; border-color: #a9d6ff14; border-radius: 18px; background-color: #a9d6ff0d; }
+element selected.normal, element selected.active { background-color: #ffc48a2e; border-color: #ffc48a99; }
+element-icon { size: 44px; vertical-align: 0.5; }
+element-text { vertical-align: 0.5; highlight: bold #ffc48a; }
+message { padding: 0px; }
+textbox { text-color: #eef4ff66; font: "JetBrainsMono Nerd Font 9"; horizontal-align: 0.5; }
