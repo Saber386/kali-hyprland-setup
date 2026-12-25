@@ -148,7 +148,8 @@
     "margin-right": 14,
     "custom/panel": {
         "format": "󰕮",
-        "tooltip": false
+        "tooltip": false,
+        "on-click": "qs -c controlpanel ipc call panel toggle"
     },
     "custom/stats": {
         "format": "",
