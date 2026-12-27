@@ -12,3 +12,5 @@ hl.layer_rule({ name = "logout-blur", match = { namespace = "logout_dialog" }, b
 hl.layer_rule({ name = "rofi-glass", match = { namespace = "rofi" }, blur = true, ignore_alpha = 0.25, animation = "popin 88%" })
 hl.layer_rule({ name = "bar-popup", match = { namespace = "bar-popup" }, blur = true, ignore_alpha = 0.25, animation = "popin 88%" })
 hl.layer_rule({ name = "controlpanel-blur", match = { namespace = "controlpanel" }, blur = true, ignore_alpha = 0.3, no_anim = true })
+hl.layer_rule({ name = "dock-blur", match = { namespace = "dock" }, blur = true, ignore_alpha = 0.3, no_anim = true })
+hl.layer_rule({ name = "launchpad-blur", match = { namespace = "launchpad" }, blur = true, ignore_alpha = 0.1, no_anim = true })

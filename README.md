@@ -43,6 +43,8 @@ The wallpapers belong to their respective artists. This is a preview only; the i
 ## Features
 
 - **Control panel.** Hover or click the top-right button, like pulling down your phone's quick settings: Wi-Fi, Bluetooth, silent, airplane, mic, keep-awake, capture, record, snow, brightness, volume and media. Midnight glass with fireplace amber.
+- **Mac-style dock.** Slides up from the bottom centre, icons grow under the pointer, names pop up. An empty workspace shows just a glimpse of it. Pinned apps, your last three others, and a dot under anything open.
+- **All apps.** The `...` at the end of the dock opens a full-screen app grid with search. Kali tools get their own tab.
 - **Live snowfall.** GPU particles above every window, fully click-through, five intensity levels. Pauses on battery and behind fullscreen windows.
 - **Clipboard with previews.** Image thumbnails, link / number / text labels, search, and `Shift+Delete` to remove an entry.
 - **Colours from your wallpaper.** `wallpal` recolours the bar, launcher, terminal, borders and lock screen.
@@ -58,7 +60,7 @@ The wallpapers belong to their respective artists. This is a preview only; the i
 
 ```sh
 sudo apt install hyprland hyprlock hypridle hyprpaper hyprpicker hyprpolkitagent waybar rofi kitty \
-  quickshell qml6-module-qtquick-particles sway-notification-center wlogout cliphist wl-clipboard \
+  quickshell qml6-module-qtquick-particles qml6-module-qtquick-effects fonts-adwaita-sans sway-notification-center wlogout cliphist wl-clipboard \
   grim slurp swappy wf-recorder brightnessctl ddcutil playerctl wireplumber pulseaudio-utils \
   network-manager-gnome blueman udiskie thunar pavucontrol nwg-look btop fastfetch libnotify-bin \
   python3-gi python3-pil gir1.2-gtklayershell-0.1 papirus-icon-theme
@@ -81,6 +83,7 @@ Anything it overwrites (including `.zshrc`) is backed up to `~/.dotfiles-backup/
 - **Wallpaper gallery** (`SUPER+W`): clone [hyprquickpaper](https://github.com/ujjalsigdel/hyprquickpaper) into `~/.config/quickshell/hyprquickpaper`.
 - **Cursor:** extract `macOS.tar.xz` from [apple_cursor](https://github.com/ful1e5/apple_cursor/releases) into `~/.icons/`.
 - **Night light:** install `hyprsunset` and its tile appears in the panel.
+- **Dock:** change the pinned apps at the top of `.config/quickshell/dock/shell.qml`. The WhatsApp one expects WhatsApp Web installed as an app from Brave. To keep the dock always visible: `qs -c dock ipc call dock always` (`auto` to undo).
 - **Your hardware:** edit `modules/monitors.lua` for your screens, and replace `/home/saber` in `modules/keybinds.lua` and the wlogout styles.
 
 ## Shortcuts
@@ -109,7 +112,7 @@ Anything it overwrites (including `.zshrc`) is backed up to `~/.dotfiles-backup/
 | Path | What |
 |---|---|
 | `.config/hypr/` | Modular Lua config (`hyprland.lua` + `modules/`), hyprlock, hypridle |
-| `.config/quickshell/` | Control panel and snow overlay |
+| `.config/quickshell/` | Control panel, dock, app grid and snow overlay |
 | `.config/waybar/` | Bar, glass stylesheet, custom modules |
 | `.config/rofi`, `swaync`, `wlogout` | Launcher, notifications, power menu |
 | `.config/wallpal/` | Wallpaper-to-palette templates |
