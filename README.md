@@ -30,6 +30,10 @@ Phone-style quick settings, live snowfall and a security workflow, on Kali Linux
 
 <img src="screenshots/home.jpg" alt="Clean desktop with aurora wallpaper and live snow" width="100%">
 
+### The dock and app grid
+
+<img src="screenshots/dock.gif" alt="The dock sliding up, then the full-screen app grid with its Kali tools tab" width="100%">
+
 ### Wallpaper selector (`SUPER + W`)
 
 <img src="screenshots/wallpaper-selector.jpg" alt="Wallpaper selector" width="100%">
