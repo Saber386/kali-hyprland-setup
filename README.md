@@ -99,6 +99,21 @@ Anything it overwrites (including `.zshrc`) is backed up to `~/.dotfiles-backup/
 ./optional-obsidra.sh --remove   # go back to Thunar
 ```
 
+Folders organised with colour tags (demo files):
+
+<img src="screenshots/obsidra.jpg" alt="Obsidra showing folders marked with colour tags" width="100%">
+
+| Colour | Folder |
+|---|---|
+| Red | `Documents/Personal` |
+| Orange | `Documents/Security-Reports` |
+| Yellow | `Documents/Notes` |
+| Green | `Documents/Career` |
+| Blue | `Documents/College` |
+| Gray | `Archive/Config-Backups` |
+
+To tag something, right-click it and pick a colour. The script does not move or tag your files.
+
 Advantages, as described by the Obsidra project:
 
 - Built-in viewers for PDFs, office documents, images, audio and video
