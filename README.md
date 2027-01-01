@@ -90,6 +90,26 @@ Anything it overwrites (including `.zshrc`) is backed up to `~/.dotfiles-backup/
 - **Dock:** change the pinned apps at the top of `.config/quickshell/dock/shell.qml`. The WhatsApp one expects WhatsApp Web installed as an app from Brave. To keep the dock always visible: `qs -c dock ipc call dock always` (`auto` to undo).
 - **Your hardware:** edit `modules/monitors.lua` for your screens, and replace `/home/saber` in `modules/keybinds.lua` and the wlogout styles.
 
+## Optional: Obsidra file manager
+
+`SUPER + E` opens Thunar by default. To switch to [Obsidra](https://github.com/maremon7415/obsidra), a Rust and GTK 4 file manager, run this after `install.sh`:
+
+```sh
+./optional-obsidra.sh            # install and make it the default
+./optional-obsidra.sh --remove   # go back to Thunar
+```
+
+Advantages, as described by the Obsidra project:
+
+- Built-in viewers for PDFs, office documents, images, audio and video
+- Opens archives like folders
+- Colour tags, tabs, split view and a terminal panel
+- Shows Git branch and changes
+- Fast search, disk usage map and duplicate finder
+- No account and no telemetry
+
+It is an early release (0.3.1), so keep Thunar installed. The script downloads a pinned AppImage and checks its SHA-256. With fractional display scaling it may log a `gdk_monitor_set_scale` warning.
+
 ## Shortcuts
 
 | Keys | Action |
@@ -100,7 +120,7 @@ Anything it overwrites (including `.zshrc`) is backed up to `~/.dotfiles-backup/
 | `SUPER + V` | Clipboard history |
 | `SUPER + M` | Media player card |
 | `SUPER + .` | Emoji picker |
-| `SUPER + RETURN` / `B` / `E` | Terminal / browser / files |
+| `SUPER + RETURN` / `B` / `E` | Terminal / browser / files ([Obsidra optional](#optional-obsidra-file-manager)) |
 | `SUPER + Q` | Close window |
 | `SUPER + 1…0` (`+ SHIFT`) | Switch (move window to) workspace |
 | `SUPER + N` / `U` | Wi-Fi card / RAM popup |

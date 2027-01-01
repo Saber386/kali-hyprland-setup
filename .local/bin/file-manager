@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Opens Obsidra if it was installed with optional-obsidra.sh, otherwise Thunar.
+obsidra="$HOME/.local/bin/obsidra"
+[ -x "$obsidra" ] && exec "$obsidra" "$@"
+exec thunar "$@"
